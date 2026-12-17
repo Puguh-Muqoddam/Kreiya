@@ -12,10 +12,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 1. **Brand, Orientasi & Bahasa**: Nama resmi platform adalah **Kreiya** — marketplace komersial (*for-profit*) komisi seni *human-made* Indonesia (jangan gunakan nama lama `TARAKA` maupun framing akademik PKM-K di kode, UI, atau dokumen aktif). Bahasa UI utama: **Bahasa Indonesia**. Tiga pilar identitas: *Progressive • Equality • Traditional*. Acuan keputusan arsitektur: [docs/adr-001-tahap-0.md](docs/adr-001-tahap-0.md).
 2. **Larangan Aset AI (*Human-Made Integrity*)**: Dilarang membuat, menaruh, atau menghasilkan gambar via Generative AI (termasuk `image-generator` / Nano Banana) untuk karya seni, avatar kreator, atau portofolio. Gunakan monogram inisial, SVG *wireframe* proses, atau *placeholder* jujur sesuai [DESIGN.md](DESIGN.md) (generator gambar hanya boleh untuk diagram teknis internal).
-3. **Sistem Desain Liquid Glass + Nusantara & Aksesibilitas**:
-   - Patuhi [DESIGN.md](DESIGN.md): **Tailwind CSS v4 + Radix Primitives / shadcn kustom** dengan Dual Theme (*Lontar* Light & *Malam* Dark + toggle) dan aksen *Soga* & *Tarum*.
-   - Terapkan **Apple Liquid Glass** (`src/components/glass/`) **hanya pada Navigation & Floating Control Layer** (maksimal 1–2 lapisan kaca per viewport, **dilarang keras glass-on-glass**, wajib fallback solid pada `prefers-reduced-transparency: reduce` & `prefers-contrast: more`).
-   - Pertahankan seluruh **Content Layer** (`src/components/ui/`: kartu komisi, profil, workspace, kontrak, ledger, chat) pada permukaan **solid** dengan kontras WCAG AA (`>= 4.5:1` teks, `>= 3:1` non-teks) dan `MOTION 1`.
+3. **Sistem Desain Liquid Glass Hangat + Kesederhanaan UI & Aksesibilitas**:
+   - Patuhi [DESIGN.md](DESIGN.md): **Tailwind CSS v4 + Radix Primitives kustom** dengan Dual Theme (*Lontar* Warm Frost & *Malam* Umber Glass + toggle) dan palet hangat bernada lembut (*warm muted tones*, aksen *Soga* & *Tarum*).
+   - Terapkan estetika **Frosted Liquid Glass berlapis** (`backdrop-filter`, *glossy 1px specular rim*, pencahayaan *ambient* hangat lembut, tanpa elemen *flat*, tanpa bayangan kasar, tanpa *watermark* pengganggu di thumbnail kartu, override pemilik R-37 atas R-10) dengan wajib menyediakan *fallback* solid pada `prefers-reduced-transparency: reduce` & `prefers-contrast: more`.
+   - Jaga struktur isi halaman sesimpel dan seringkas **Commis.id** (fokus pada pencarian, kreator aktif, dan kartu komisi bersih tanpa dinding jargon teknis), dengan kontras WCAG AA (`>= 4.5:1` teks, `>= 3:1` non-teks) dan `MOTION 1`.
    - Muat skill `antislop`, `antislop-ui`, dan `antislop-human` sebelum membangun atau mengubah UI.
 4. **Arsitektur Modular Monolith & Keamanan Finansial**:
    - Gunakan struktur Route Groups (`src/app/(marketing)`, `(auth)`, `(marketplace)`, `(studio)`, `(curator)`, `api/webhooks/midtrans`) dan `src/proxy.ts` (konvensi Next.js 16).

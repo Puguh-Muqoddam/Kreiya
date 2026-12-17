@@ -1,6 +1,7 @@
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 generator client {
@@ -22,10 +23,16 @@ enum VerificationStatus {
   SUSPENDED
 }
 
+enum SlotStatus {
+  OPEN
+  WAITLIST
+  FULL
+}
+
 enum OrderStatus {
   BRIEF_SUBMITTED
   ACCEPTED
-  FUNDED_ESCROW
+  FUNDED
   IN_PROGRESS
   COMPLETED
   DISPUTED
@@ -42,141 +49,262 @@ enum MilestoneStatus {
 enum LicenseType {
   PERSONAL
   COMMERCIAL_STD
-  COMMERCIAL_ROYALTY
   EXCLUSIVE_BUYOUT
 }
 
-enum EscrowStatus {
-  HELD
-  PARTIALLY_RELEASED
-  FULLY_RELEASED
-  REFUNDED
+// Pemisahan ketat sesuai ADR-001 & AGENTS.md:
+// Pass-Through (Non-Omzet): ESCROW_HOLD, CREATOR_RELEASE, REFUND, PG_MDR_PASSTHROUGH, PAYOUT
+// Platform Revenue (Omzet Pajak Kreiya): CREATOR_PLATFORM_FEE, BUYER_SERVICE_FEE, PRO_SUBSCRIPTION, B2B_MARGIN
+enum LedgerAccountType {
+  ESCROW_HOLD
+  CREATOR_RELEASE
+  REFUND
+  PG_MDR_PASSTHROUGH
+  PAYOUT
+  CREATOR_PLATFORM_FEE
+  BUYER_SERVICE_FEE
+  PRO_SUBSCRIPTION
+  B2B_MARGIN
+}
+
+enum LedgerDirection {
+  CREDIT
+  DEBIT
+}
+
+enum ReportReason {
+  SUSPECTED_AI_GENERATION
+  COPYRIGHT_INFRINGEMENT
+  GHOSTING_OR_DELAY
+  PAYMENT_DISPUTE
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
 }
 
 model User {
-  id          String         @id @default(uuid())
-  email       String         @unique
-  username    String         @unique
-  fullName    String         @map("full_name")
-  role        UserRole       @default(BUYER)
-  avatarUrl   String?        @map("avatar_url")
-  createdAt   DateTime       @default(now()) @map("created_at")
-  updatedAt   DateTime       @updatedAt @map("updated_at")
+  id                  String    @id @default(uuid())
+  authUserId          String?   @unique @map("auth_user_id")
+  email               String    @unique
+  username            String    @unique
+  fullName            String    @map("full_name")
+  role                UserRole  @default(BUYER)
+  onboardingCompleted Boolean   @default(false) @map("onboarding_completed")
+  avatarUrl           String?   @map("avatar_url")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
 
-  artistProfile ArtistProfile?
-  buyerOrders   Order[]        @relation("BuyerOrders")
+  artistProfile       ArtistProfile?
+  buyerOrders         Order[]              @relation("BuyerOrders")
+  statusChanges       OrderStatusHistory[] @relation("StatusChangedBy")
+  ledgerEntries       LedgerEntry[]
+  sentMessages        Message[]            @relation("SentMessages")
+  filedReports        Report[]             @relation("FiledReports")
+  resolvedReports     Report[]             @relation("ResolvedReports")
 
   @@map("users")
 }
 
 model ArtistProfile {
-  id                    String             @id @default(uuid())
-  userId                String             @unique @map("user_id")
-  user                  User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  verificationStatus    VerificationStatus @default(UNVERIFIED) @map("verification_status")
-  badgeSerialNumber     String?            @unique @map("badge_serial_number")
-  bio                   String?
-  culturalSpecialty     String?            @map("cultural_specialty")
-  isOpenForCommission   Boolean            @default(true) @map("is_open_for_commission")
-  walletBalance         Decimal            @default(0) @db.Decimal(12, 2) @map("wallet_balance")
-  createdAt             DateTime           @default(now()) @map("created_at")
-  updatedAt             DateTime           @updatedAt @map("updated_at")
+  id                  String             @id @default(uuid())
+  userId              String             @unique @map("user_id")
+  user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verificationStatus  VerificationStatus @default(UNVERIFIED) @map("verification_status")
+  badgeSerialNumber   String?            @unique @map("badge_serial_number")
+  bio                 String?
+  culturalSpecialty   String?            @map("cultural_specialty")
+  isOpenForCommission Boolean            @default(true) @map("is_open_for_commission")
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
 
-  services              Service[]
-  artistOrders          Order[]            @relation("ArtistOrders")
+  services            Service[]
+  artistOrders        Order[]            @relation("ArtistOrders")
 
   @@map("artist_profiles")
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  slug        String    @unique
+  name        String
+  description String?
+  isHeritage  Boolean   @default(false) @map("is_heritage")
+  sortOrder   Int       @default(0) @map("sort_order")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  services    Service[]
+
+  @@map("categories")
 }
 
 model Service {
   id                    String        @id @default(uuid())
   artistId              String        @map("artist_id")
   artist                ArtistProfile @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  categoryId            String        @map("category_id")
+  category              Category      @relation(fields: [categoryId], references: [id])
+  slug                  String        @unique
   title                 String
   description           String
   basePrice             Decimal       @db.Decimal(12, 2) @map("base_price")
+  slotStatus            SlotStatus    @default(OPEN) @map("slot_status")
   maxSlots              Int           @default(3) @map("max_slots")
   activeSlots           Int           @default(0) @map("active_slots")
   deliveryDaysEstimate  Int           @default(7) @map("delivery_days_estimate")
   maxRevisions          Int           @default(2) @map("max_revisions")
+  tags                  String[]      @default([])
   commercialMultipliers Json          @map("commercial_multipliers")
+  isPublished           Boolean       @default(true) @map("is_published")
   createdAt             DateTime      @default(now()) @map("created_at")
   updatedAt             DateTime      @updatedAt @map("updated_at")
 
   orders                Order[]
 
+  @@index([categoryId, slotStatus])
+  @@index([artistId, isPublished])
   @@map("services")
 }
 
 model Order {
-  id                String            @id @default(uuid())
-  invoiceNumber     String            @unique @map("invoice_number")
-  buyerId           String            @map("buyer_id")
-  buyer             User              @relation("BuyerOrders", fields: [buyerId], references: [id])
-  artistId          String            @map("artist_id")
-  artist            ArtistProfile     @relation("ArtistOrders", fields: [artistId], references: [id])
-  serviceId         String            @map("service_id")
-  service           Service           @relation(fields: [serviceId], references: [id])
-  status            OrderStatus       @default(BRIEF_SUBMITTED)
-  structuredBrief   Json              @map("structured_brief")
-  subtotalAmount    Decimal           @db.Decimal(12, 2) @map("subtotal_amount")
-  licenseFeeAmount  Decimal           @default(0) @db.Decimal(12, 2) @map("license_fee_amount")
-  platformFeeAmount Decimal           @db.Decimal(12, 2) @map("platform_fee_amount")
-  paymentGatewayFee Decimal           @default(0) @db.Decimal(12, 2) @map("payment_gateway_fee")
-  dueDate           DateTime?         @map("due_date")
-  createdAt         DateTime          @default(now()) @map("created_at")
-  updatedAt         DateTime          @updatedAt @map("updated_at")
+  id                 String               @id @default(uuid())
+  invoiceNumber      String               @unique @map("invoice_number")
+  buyerId            String               @map("buyer_id")
+  buyer              User                 @relation("BuyerOrders", fields: [buyerId], references: [id])
+  artistId           String               @map("artist_id")
+  artist             ArtistProfile        @relation("ArtistOrders", fields: [artistId], references: [id])
+  serviceId          String               @map("service_id")
+  service            Service              @relation(fields: [serviceId], references: [id])
+  status             OrderStatus          @default(BRIEF_SUBMITTED)
+  structuredBrief    Json                 @map("structured_brief")
+  subtotalAmount     Decimal              @db.Decimal(12, 2) @map("subtotal_amount")
+  licenseFeeAmount   Decimal              @default(0) @db.Decimal(12, 2) @map("license_fee_amount")
+  buyerServiceFee    Decimal              @default(0) @db.Decimal(12, 2) @map("buyer_service_fee")
+  creatorPlatformFee Decimal              @default(0) @db.Decimal(12, 2) @map("creator_platform_fee")
+  paymentGatewayFee  Decimal              @default(0) @db.Decimal(12, 2) @map("payment_gateway_fee")
+  dueDate            DateTime?            @map("due_date")
+  createdAt          DateTime             @default(now()) @map("created_at")
+  updatedAt          DateTime             @updatedAt @map("updated_at")
 
-  milestones        OrderMilestone[]
-  licenseContract   LicenseContract?
-  escrowLedger      EscrowLedger?
+  statusHistory      OrderStatusHistory[]
+  milestones         Milestone[]
+  ledgerEntries      LedgerEntry[]
+  license            License?
+  messages           Message[]
+  reports            Report[]
 
+  @@index([buyerId, status])
+  @@index([artistId, status])
   @@map("orders")
 }
 
-model OrderMilestone {
+model OrderStatusHistory {
+  id          String       @id @default(uuid())
+  orderId     String       @map("order_id")
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus  OrderStatus? @map("from_status")
+  toStatus    OrderStatus  @map("to_status")
+  changedById String?      @map("changed_by_id")
+  changedBy   User?        @relation("StatusChangedBy", fields: [changedById], references: [id])
+  note        String?
+  createdAt   DateTime     @default(now()) @map("created_at")
+
+  @@index([orderId, createdAt])
+  @@map("order_status_history")
+}
+
+model Milestone {
   id                    String          @id @default(uuid())
   orderId               String          @map("order_id")
   order                 Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
   sequenceOrder         Int             @map("sequence_order")
   title                 String
   previewWatermarkedUrl String?         @map("preview_watermarked_url")
-  proofOfProcessUrl     String?         @map("proof_of_process_url")
+  proofOfProcessKey     String?         @map("proof_of_process_key")
+  proofExpiresAt        DateTime?       @map("proof_expires_at")
   status                MilestoneStatus @default(PENDING)
   releasePercentage     Decimal         @db.Decimal(5, 2) @map("release_percentage")
   approvedAt            DateTime?       @map("approved_at")
   createdAt             DateTime        @default(now()) @map("created_at")
   updatedAt             DateTime        @updatedAt @map("updated_at")
 
-  @@map("order_milestones")
+  @@unique([orderId, sequenceOrder])
+  @@map("milestones")
 }
 
-model LicenseContract {
-  id                String      @id @default(uuid())
-  orderId           String      @unique @map("order_id")
-  order             Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  licenseType       LicenseType @default(PERSONAL) @map("license_type")
-  royaltyRatePercent Decimal    @default(0) @db.Decimal(5, 2) @map("royalty_rate_percent")
-  contractPdfUrl    String?     @map("contract_pdf_url")
-  sha256ArtworkHash String?     @map("sha256_artwork_hash")
-  validUntil        DateTime?   @map("valid_until")
-  createdAt         DateTime    @default(now()) @map("created_at")
-  updatedAt         DateTime    @updatedAt @map("updated_at")
+// Append-only financial ledger: saldo kreator, kewajiban escrow, dan omzet pajak
+// selalu dihitung dari agregasi tabel ini. Jangan mutasi baris yang sudah tercatat.
+model LedgerEntry {
+  id              String            @id @default(uuid())
+  orderId         String?           @map("order_id")
+  order           Order?            @relation(fields: [orderId], references: [id])
+  userId          String?           @map("user_id")
+  user            User?             @relation(fields: [userId], references: [id])
+  accountType     LedgerAccountType @map("account_type")
+  direction       LedgerDirection
+  amount          Decimal           @db.Decimal(12, 2)
+  currency        String            @default("IDR")
+  idempotencyKey  String            @unique @map("idempotency_key")
+  pgTransactionId String?           @map("pg_transaction_id")
+  description     String?
+  metadata        Json?
+  createdAt       DateTime          @default(now()) @map("created_at")
 
-  @@map("license_contracts")
+  @@index([orderId, accountType])
+  @@index([userId, accountType])
+  @@index([accountType, createdAt])
+  @@map("ledger_entries")
 }
 
-model EscrowLedger {
-  id                String       @id @default(uuid())
-  orderId           String       @unique @map("order_id")
-  order             Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  pgTransactionId   String?      @map("pg_transaction_id")
-  heldAmount        Decimal      @db.Decimal(12, 2) @map("held_amount")
-  releasedToArtist  Decimal      @default(0) @db.Decimal(12, 2) @map("released_to_artist")
-  refundedToBuyer   Decimal      @default(0) @db.Decimal(12, 2) @map("refunded_to_buyer")
-  escrowStatus      EscrowStatus @default(HELD) @map("escrow_status")
-  createdAt         DateTime     @default(now()) @map("created_at")
-  updatedAt         DateTime     @updatedAt @map("updated_at")
+model License {
+  id                 String      @id @default(uuid())
+  orderId            String      @unique @map("order_id")
+  order              Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  licenseType        LicenseType @default(PERSONAL) @map("license_type")
+  royaltyRatePercent Decimal     @default(0) @db.Decimal(5, 2) @map("royalty_rate_percent")
+  contractPdfUrl     String?     @map("contract_pdf_url")
+  sha256ArtworkHash  String?     @map("sha256_artwork_hash")
+  validUntil         DateTime?   @map("valid_until")
+  createdAt          DateTime    @default(now()) @map("created_at")
+  updatedAt          DateTime    @updatedAt @map("updated_at")
 
-  @@map("escrow_ledgers")
+  @@map("licenses")
+}
+
+model Message {
+  id            String   @id @default(uuid())
+  orderId       String   @map("order_id")
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  senderId      String   @map("sender_id")
+  sender        User     @relation("SentMessages", fields: [senderId], references: [id])
+  body          String
+  attachmentUrl String?  @map("attachment_url")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([orderId, createdAt])
+  @@map("messages")
+}
+
+model Report {
+  id             String       @id @default(uuid())
+  orderId        String?      @map("order_id")
+  order          Order?       @relation(fields: [orderId], references: [id])
+  reporterId     String       @map("reporter_id")
+  reporter       User         @relation("FiledReports", fields: [reporterId], references: [id])
+  resolvedById   String?      @map("resolved_by_id")
+  resolvedBy     User?        @relation("ResolvedReports", fields: [resolvedById], references: [id])
+  reason         ReportReason
+  details        String
+  evidenceUrl    String?      @map("evidence_url")
+  status         ReportStatus @default(OPEN)
+  resolutionNote String?      @map("resolution_note")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@map("reports")
 }

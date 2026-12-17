@@ -1,107 +1,54 @@
-# DESIGN.md: Kreiya Brand & Liquid Glass Interface Specification
+# DESIGN.md: Kreiya Warm Liquid Glass & Marketplace UI Specification
 
-## 1. Brand Identity, Positioning & Benchmarks
+## 1. Brand Identity, Positioning & Visual Direction
 
-- **Brand Name:** **Kreiya** (Commercial Human-Made Art Commission Marketplace & Legal Licensing Platform, Indonesia)
+- **Brand Name:** **Kreiya** (Commercial Human-Made Art Commission Marketplace, Indonesia)
 - **Three Pillars:** **Progressive • Equality • Traditional**
-  1. **Progressive:** Teknologi pro-manusia (*pro-human tech*) dengan verifikasi proses kreatif (sketsa, *timelapse*, file kerja `.PSD`/`.CLIP`/`.SAI`/`.PROCREATE`) dan sertifikat lisensi digital ber-hash `SHA-256`.
-  2. **Equality:** Keseimbangan posisi tawar antara kreator independen/tradisional dan pembeli (individu, VTuber, UMKM, korporasi) melalui *milestone escrow* Midtrans, skema fee transparan (*Hybrid Margin-First*: 5% kreator + 3% min. Rp3.000 pembeli + MDR pass-through), dan kontrak hak cipta UU No. 28 Tahun 2014.
-  3. **Traditional:** Akar *kriya* dan *craftsmanship* Nusantara yang diwujudkan secara halus lewat palet hangat Lontar/Malam, aksen Soga & Tarum, serta tipografi editorial berkarakter goresan manusia.
-- **Visual & Product References:**
-  - **Material & Hierarchy:** Apple Human Interface Guidelines — [Adopting Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass) (pemisahan tegas *Navigation/Control Layer* vs *Content Layer*, *specular rim*, dan adaptasi aksesibilitas *Reduce Transparency*).
-  - **Marketplace UX Benchmarks:**
-    - **VGen.co:** Kartu slot komisi terstruktur (*Open / Waitlist / Full*), badge verifikasi kreator, wizard brief terpandu, dan pelacak milestone jelas.
-    - **Commis.id:** Alur eksplorasi ringan berbahasa Indonesia, familier dengan pembayaran lokal (QRIS, Virtual Account, e-wallet), dan navigasi cepat di perangkat mobile.
+  1. **Progressive:** Perlindungan karya manusia (*100% human-made*), pembayaran aman lewat *milestone escrow* Midtrans, dan lisensi resmi yang jelas.
+  2. **Equality:** Transparansi harga dan hak pakai antara kreator independen Indonesia dan pemesan komisi.
+  3. **Traditional:** Nuansa hangat *kriya* Nusantara lewat palet *warm muted tones* (kertas Lontar, kayu hangat, terakota Soga, dan indigo Tarum lembut).
+- **Visual & UX References:**
+  - **Material & Mood:** Panel *Frosted Liquid Glass* berlapis (`backdrop-filter: blur(20px-24px) saturate(155%)`) dengan aksen tepi mengilap (*glossy 1px specular rim*), pencahayaan *ambient* lembut, palet hangat bernada *muted* dengan gradasi halus, serta komposisi berlapis yang memberi kedalaman tanpa bayangan kasar dan tanpa elemen *flat*.
+  - **Layout & Card Anatomy:** Mengadaptasi struktur visual **[VGen.co](https://vgen.co/)** ke dalam konsep Liquid Glass (rasio area karya tinggi ~80% per kartu, badge kapsul `OPEN` / `WAITLIST` + ikon perisai *Verified* di sudut kiri atas karya, *carousel* 3 kartu nilai utama di bawah judul hero + kolom pencarian, deretan *category icon-pills*, serta *discovery feed* dengan *sort tabs*, filter ketersediaan, dan *tag pills* yang tetap ringkas seperti **Commis.id**).
+- **Owner Override Note (R-37 over R-10):**
+  > Atas arahan eksplisit pemilik produk, estetika *frosted glass panels* diterapkan secara berlapis pada bar navigasi, panel hero, dan kartu komisi (meng-override batas dosis R-10), dengan syarat wajib mempertahankan kontras tinggi WCAG AA (`>= 4.5:1`), tanpa *watermark* pengganggu di kartu etalase, tanpa bayangan gelap kasar, serta tetap menyediakan *fallback* solid pada `prefers-reduced-transparency: reduce`.
 - **Design Read:**
-  > Human-made Indonesian art commission marketplace and legal licensing studio pairing Apple Liquid Glass floating navigation/controls with solid Nusantara Lontar/Malam studio surfaces, Soga/Tarum accents, and notary-grade clarity; dial ENERGY 2 / RHYTHM 3 / MOTION 1.
+  > Warm frosted-glass art commission marketplace for Indonesian illustrators and buyers, combining glossy Liquid Glass depth over soft muted ambient lighting with Commis.id-level simplicity, dial ENERGY 2 / RHYTHM 3 / MOTION 1.
 
 ---
 
-## 2. Architectural Material Rule: Two-Layer Spatial Hierarchy
+## 2. Page Structure (Marketplace-First Simplicity)
 
-Mengikuti **Apple HIG (Adopting Liquid Glass)** sekaligus aturan anti-slop **R-10 (Glassmorphism Dose Cap)**, material kaca cair **tidak boleh dipakai sebagai skin seluruh halaman**:
+Halaman utama menjaga kerapatan teks seminimal mungkin agar karya dan kreator langsung menjadi pusat perhatian:
 
-| Lapisan | Material | Komponen yang Diizinkan | Tujuan Fungsional (R-31) |
-| :--- | :--- | :--- | :--- |
-| **Layer 1: Navigation & Control Layer** | **Liquid Glass** (translucent tint + `backdrop-filter: blur(20px) saturate(160%)` + `1px` specular rim + subtle elevation) | 1. Floating Top Navigation / Command Bar<br>2. Floating Filter / Action Dock (Explore & Studio)<br>3. Active Sheet / Modal Overlay atau Popover | Memisahkan kontrol navigasi yang mengambang di atas karya seni sehingga kanvas tetap terasa lapang dan responsif terhadap scroll. |
-| **Layer 2: Content Layer** | **Solid Opaque Surface** (Lontar Light / Malam Dark) | Kartu layanan komisi, galeri portofolio, profil `/@username`, form brief, workspace milestone, preview kontrak PDF, tabel ledger, chat | Menjaga warna asli karya ilustrator tidak terdistorsi blur, menghindari *visual noise*, dan menjamin kontras teks ≥ 4,5:1 (WCAG AA). |
-
-### Aturan Keras Liquid Glass
-1. **Zero Glass-on-Glass:** Dilarang menumpuk dua permukaan kaca cair secara bersamaan (misalnya modal kaca di atas sidebar kaca yang sudah buram). Maksimal **1–2 elemen Liquid Glass terlihat pada satu viewport**.
-2. **Automatic Opaque Fallback:** Wajib menghormati `@media (prefers-reduced-transparency: reduce)` dan `@media (prefers-contrast: more)` dengan menurunkan blur ke `0px` dan mengganti latar kaca ke `--bg-surface` solid dengan `--border-strong`.
-3. **Scroll Edge Separation:** Saat konten bergulir di bawah navbar/dock kaca, tepi bawah/atas kontrol harus menjaga garis pemisah `--glass-border` agar teks yang melintas di belakang tidak mengganggu keterbacaan label navigasi.
+1. **Floating Frosted Top Bar (`GlassNavBar`):** Wordmark `Kreiya`, kolom pencarian langsung (`Cari komisi atau kreator...`), tombol utama `Buka komisi`, pemilih tema `Lontar / Malam`, dan menu ringkas.
+2. **Layered Liquid Glass Hero Banner:** Latar lanskap senja hangat berlapis lembut dengan satu kartu *Frosted Liquid Glass* mengambang di tengah (judul singkat, satu kalimat nilai utama, dan dua tombol aksi jelas).
+3. **Strip `Kreator yang sedang buka slot`:** Deretan avatar monogram kreator aktif dengan penanda status slot terbuka untuk menyaring katalog dalam satu klik.
+4. **Katalog `Komisi terbuka`:** Baris filter kategori kapsul kaca (`Semua`, `Ilustrasi Karakter`, `Chibi`, `VTuber & Emote`, `Splash Art & Latar`, `Motif Nusantara`, `Sketsa & Lineart`) di atas grid 3 kolom kartu kaca buram yang hanya menampilkan 4 informasi inti: pratinjau kanvas bersih (tanpa watermark), tombol simpan, judul komisi, serta baris kreator dan harga Rupiah.
+5. **Single-Row Minimal Footer:** Satu baris ringkas berisi identitas singkat Kreiya dan tautan navigasi aktif.
 
 ---
 
-## 3. Three Liveliness Dials
+## 3. Warm Frosted Glass & Color Token System (WCAG AA Verified)
 
-- **ENERGY: 2 (Balanced)**
-  - Presisi dan tenang seperti studio cetak modern dan desktop macOS: karya kreator menjadi bintang utama, bukan dekorasi UI.
-- **RHYTHM: 3 (Varied)**
-  - Komposisi setiap bagian berubah mengikuti kebutuhan fungsinya (tidak ada template seragam):
-    1. **Landing Hero:** Split asimetris (kiri: proposisi nilai human-made & CTA spesifik; kanan: inspektor visual *Proof of Process* + simulasi milestone).
-    2. **Explore & Katalog Slot:** Floating Liquid Glass filter dock di atas grid konten solid yang bervariasi kepadatannya, lengkap dengan state kosong, memuat, dan error.
-    3. **Profil Kreator (`/@username`):** Header editorial padat dengan badge *Kreiya-Verified*, indikator slot hidup, dan tab Komisi vs Portofolio.
-    4. **Brief & Smart License Wizard:** Split dua kolom (kiri: kontrol konfigurasi brief & lisensi; kanan: ringkasan biaya transparan termasuk fee 5% / buyer 3% / MDR Midtrans dan pratinjau klausul UU HC No. 28/2014).
-    5. **Order Milestone Workspace (`/orders/[id]`):** Stepper horizontal-ke-vertikal pada permukaan solid, panel unggah ber-watermark, dan panel chat realtime.
-- **MOTION: 1 (Hover, Focus & Glass Sheet Transitions Only)**
-  - Nol animasi loop tanpa akhir, nol *floating blobs*, nol *scroll-jacking*. Transisi dibatasi `150ms–200ms` dengan kurva halus (`cubic-bezier(0.22, 1, 0.36, 1)`) untuk hover, fokus, dan buka/tutup sheet kaca. Sepenuhnya dinonaktifkan saat `prefers-reduced-motion: reduce`.
+Mendukung **Light Mode (Lontar Warm Frost)** dan **Dark Mode (Malam Umber Glass)** dengan toggle persisten.
 
----
-
-## 4. Dual-Theme Color & Glass Token System (WCAG AA Verified)
-
-Mendukung **Light Mode (Lontar Studio)** dan **Dark Mode (Malam Canvas)** via CSS `color-scheme: light dark`, `light-dark()`, dan tombol toggle persisten yang berfungsi penuh di kedua mode (R-21, R-34).
-
-### 4.1 Solid Content Layer Tokens
-
-| Token | Light Mode (Lontar) | Dark Mode (Malam) | Rasio Kontras | Tujuan Satu Baris (R-31) |
+| Token | Lontar (Light) | Malam (Dark) | Rasio Kontras Terukur | Tujuan Desain (R-31) |
 | :--- | :--- | :--- | :--- | :--- |
-| `--bg-canvas` | `#FAF6F0` | `#121316` | Base canvas | Latar kertas studio hangat di mode terang dan kanvas rendah silau di mode gelap agar warna ilustrasi akurat. |
-| `--bg-surface` | `#F2ECE1` | `#1B1D22` | Elevated surface | Permukaan kartu katalog, workspace order, dan panel ledger tanpa ketergantungan bayangan berat. |
-| `--bg-subtle` | `#E6DEC8` | `#252830` | Secondary well | Wadah metadata hash, jalur milestone nonaktif, dan area input sekunder. |
-| `--text-primary` | `#181614` | `#F4EFE6` | 16.76:1 (L) / 16.22:1 (D) | Tinta kontras tinggi untuk judul, nominal Rupiah, dan klausul kontrak legal. |
-| `--text-secondary` | `#4A433B` | `#C4B9A8` | 9.04:1 (L) / 9.60:1 (D) | Teks pendukung, label formulir, dan deskripsi layanan yang nyaman dibaca panjang. |
-| `--border-strong` | `#665D52` | `#8E94A0` | ≥ 5.49:1 | Memenuhi WCAG 1.4.11 (≥ 3:1) untuk batas input, tombol sekunder, dan tabel ledger. |
-| `--accent-soga` | `#9E2A2B` | `#E87A61` | 6.92:1 (L) / 6.54:1 (D) | Pigmen terakota Soga Nusantara, digunakan hemat hanya pada CTA utama dan titik fokus kunci. |
-| `--core-tarum` | `#1B3B4B` | `#7CC6FE` | 11.00:1 (L) / 10.05:1 (D) | Indigo Tarum untuk stempel kontrak HKI, fokus keyboard, dan segel *Proof of Process*. |
-| `--state-verified` | `#1E5631` | `#7FE09B` | 7.35:1 (L) / 10.47:1 (D) | Status *Kreiya-Verified*, dana escrow terkunci (`FUNDED`), dan validasi sukses. |
-| `--state-error` | `#B02A2A` | `#FF8A8A` | 6.08:1 (L) / 8.19:1 (D) | Pesan galat formulir dan peringatan sengketa (wajib didampingi teks & ikon, bukan warna saja). |
-
-### 4.2 Liquid Glass Tokens (Navigation & Control Layer Only)
-
-| Token | Light Mode (Lontar Glass) | Dark Mode (Malam Glass) | Tujuan Satu Baris (R-31) |
-| :--- | :--- | :--- | :--- |
-| `--glass-bg` | `rgba(250, 246, 240, 0.72)` | `rgba(27, 29, 34, 0.72)` | Tint hangat/gelap berkepadatan tinggi agar teks navigasi tetap terbaca di atas karya warna-warni. |
-| `--glass-rim` | `rgba(255, 255, 255, 0.58)` | `rgba(255, 255, 255, 0.14)` | Highlight *specular* `1px inset` di tepi atas untuk memberi kesan ketebalan optik kaca cair ala macOS. |
-| `--glass-border` | `rgba(102, 93, 82, 0.28)` | `rgba(196, 185, 168, 0.20)` | Garis tepi pemisah luar agar kontrol kaca tetap tegas pada latar terang maupun gelap. |
-| `--glass-shadow` | `0 8px 30px rgba(24, 22, 20, 0.08)` | `0 10px 34px rgba(0, 0, 0, 0.42)` | Penanda elevasi khusus lapisan mengambang (tidak dipakai pada kartu konten statis, R-12). |
-| `--glass-blur` | `20px` (`0px` saat reduced transparency) | `20px` (`0px` saat reduced transparency) | Refraksi buram halus yang menjaga konteks warna konten di belakang tanpa membuat teks kabur. |
-| `--glass-saturate` | `160%` (`100%` saat reduced transparency) | `160%` (`100%` saat reduced transparency) | Menjaga kejernihan warna karya di balik bar kaca agar tidak tampak kusam/abu-abu. |
+| `--bg-canvas` | `#F6F0E6` + ambient warm wash | `#151211` + ambient warm umber wash | Base backdrop | Memberi bias cahaya hangat lembut di balik panel kaca buram agar efek kedalaman terlihat hidup. |
+| `--glass-panel-bg` | `rgba(255, 251, 245, 0.76)` | `rgba(36, 30, 28, 0.74)` | ≥ 13.6:1 dgn teks primer | Permukaan kartu dan panel *frosted glass* hangat yang tetap menjaga keterbacaan teks sangat tinggi. |
+| `--glass-rim` | `rgba(255, 255, 255, 0.78)` | `rgba(255, 245, 235, 0.18)` | Specular highlight | Kilau tepi atas/kiri `1px inset` untuk aksen *glossy* khas kaca cair tanpa terlihat *flat*. |
+| `--glass-shadow` | `0 14px 36px -10px rgba(42, 28, 18, 0.10)` | `0 18px 42px -12px rgba(0, 0, 0, 0.42)` | Soft ambient depth | Bayangan baur lembut untuk memisahkan lapisan ruang tanpa bayangan hitam kasar. |
+| `--text-primary` | `#1A1613` | `#F5EFE6` | 14.33:1 (L) / 13.64:1 (D) | Warna teks utama kontras tinggi di atas seluruh rentang gradasi kaca hangat. |
+| `--text-secondary` | `#4D433A` | `#C9BDB0` | 7.68:1 (L) / 8.46:1 (D) | Teks sekunder hangat yang tetap jauh melampaui batas minimum WCAG AA 4.5:1. |
+| `--accent-soga` | `#9B352D` (sheen `#AD4138`) | `#E08268` (sheen `#EB947C`) | 6.63:1 (L) / 6.47:1 (D) | Aksen terakota hangat bernada *muted* (tidak menyilaukan) dengan kilau halus untuk CTA utama. |
+| `--core-tarum` | `#1F3D4D` | `#84BCE0` | ≥ 9.5:1 | Aksen pendamping untuk fokus keyboard, status terverifikasi, dan filter aktif. |
 
 ---
 
-## 5. Component Stack, Typography & Identity Motif
+## 4. Typography, Motion & Human-Made Honesty
 
-- **Frontend Stack:** **Tailwind CSS v4** (`@theme` terhubung langsung ke token di atas) + **Radix Primitives / shadcn kustom** yang dipisah ke `src/components/ui/` (Content Layer solid) dan `src/components/glass/` (Navigation/Control Layer Liquid Glass).
-- **Border Radius Hierarchy (R-11):**
-  - Floating glass bar & pill controls: `9999px` atau `20px` (identitas kapsul kontrol ala Apple Liquid Glass).
-  - Modal / sheet kaca: `20px`.
-  - Kartu konten & workspace solid: `12px`.
-  - Input formulir, badge status fungsional, dan sel tabel: `8px`.
-- **Typography (R-06, R-31):**
-  - **Display & Editorial Headings (`--font-serif`):** `Fraunces` (fallback `Georgia`) — modulasi guratan kaligrafisnya mencerminkan goresan tangan manusia dan wibawa dokumen lisensi.
-  - **UI & Structured Controls (`--font-sans`):** `Plus Jakarta Sans` (fallback `system-ui`) — keterbacaan sangat tinggi untuk antarmuka berbahasa Indonesia, tabel harga Rupiah, dan kontrol padat.
-  - **Cryptographic & Ledger Metadata (`--font-mono`):** `JetBrains Mono` — dibatasi ketat untuk data teknis asli (`SHA-256`, nomor invoice, ID transaksi Midtrans, ukuran layer file), dilarang untuk judul dekoratif.
-- **Identity Motif:** **Notary Verification Seal & Double-Rule Ledger Accent** pada sertifikat lisensi dan badge *Kreiya-Verified*, memadukan estetika kaca modern dengan kepercayaan legal Nusantara.
-
----
-
-## 6. Human-Made Integrity & Honest Placeholders (R-17, R-18, R-23, R-38)
-
-- **Larangan Mutlak Aset Generative AI:** Dilarang keras membuat atau menaruh gambar hasil Generative AI (termasuk `image-generator` / Nano Banana) untuk karya seni, portofolio, maupun avatar kreator.
-- **Logo & Placeholder Jujur:**
-  - Wordmark tipografi `KREIYA` digunakan sampai logo final kreator/desainer ditetapkan (R-23).
-  - Avatar kreator demo memakai monogram inisial; contoh karya demo memakai *wireframe* SVG tahapan proses (`Sketsa -> Lineart -> Warna`) berlabel eksplisit `[CONTOH PROTOTIPE]`.
-  - Tidak ada angka statistik fiktif, testimoni buatan, atau logo "Trusted By" tanpa mitra nyata.
-- **Kepatuhan Aksesibilitas:** Semua tombol/tautan aktif memakai `cursor: pointer`, target sentuh mobile ≥ `44px` (R-03), fokus keyboard `:focus-visible` kontras ≥ 3:1 (R-32), dan setiap tampilan data wajib menyediakan state *empty*, *loading*, dan *error* yang informatif (R-27).
+- **Typography:** `Plus Jakarta Sans` untuk keterbacaan antarmuka modern yang bersih dan ramah seperti marketplace lokal, dipadukan `Fraunces` secara terukur pada judul hero/brand, serta `JetBrains Mono` khusus untuk kode transaksi/hash di dalam rincian kontrak.
+- **Motion (`MOTION: 1`):** Transisi halus `160ms–260ms` (`cubic-bezier(0.22, 1, 0.36, 1)`) pada hover, tekan, dan buka/tutup modal window Liquid Glass; otomatis nonaktif pada `prefers-reduced-motion: reduce`.
+- **Liquid Glass Modal Window Spec (iOS 26 Inspired):** Seluruh dialog utama (`StudioDialog.tsx` dan menu navigasi `GlassNavBar.tsx`) menggunakan kelas `.kreiya-liquid-modal` (`backdrop-filter: blur(34px–38px) saturate(200%)`, bingkai tepi gradasi spekular `::before`, kilau kaustik interaktif mengikuti kursor lewat `.kreiya-specular-track` / `LiquidGlassPanel.tsx`, serta wadah kedalaman internal `.kreiya-glass-well`), tetap menyertakan fallback solid untuk `prefers-reduced-transparency: reduce`.
+- **Anti-AI & Honest Preview:** Tidak menggunakan gambar karya/avatar hasil Generative AI dan tidak menempelkan teks watermark pada thumbnail kartu etalase. Data contoh ditandai jujur tanpa statistik atau testimoni fiktif.

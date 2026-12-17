@@ -66,48 +66,59 @@ Model yang tersedia tergantung paket Antigravity yang kamu pakai. Pilih model se
 ## Bulan 1 — Fondasi & Desain
 
 ### Minggu 1: Setup & Sistem Desain (Liquid Glass + Nusantara)
-- [ ] Finalisasi sistem desain Kreiya di `DESIGN.md`: wordmark, dual theme *Lontar* & *Malam*, aksen *Soga* & *Tarum*, tipografi `Fraunces` / `Plus Jakarta Sans` / `JetBrains Mono`, serta komponen *Liquid Glass* khusus *Navigation/Control Layer* (`src/components/glass/`) dan *Content Layer* solid (`src/components/ui/`)
-- [ ] Wireframe 6 halaman inti: Beranda, Explore, Profil kreator, Form brief, Workspace order, Studio
-- [ ] Setup repo: Tailwind CSS v4 (`@theme`), Radix Primitives / shadcn kustom, ESLint, Prettier, toggle Light/Dark persisten
+- [x] Finalisasi sistem desain Kreiya di `DESIGN.md`: wordmark, dual theme *Lontar* & *Malam*, aksen *Soga* & *Tarum*, tipografi `Fraunces` / `Plus Jakarta Sans` / `JetBrains Mono`, serta komponen *Liquid Glass* khusus *Navigation/Control Layer* (`src/components/glass/`) dan *Content Layer* solid (`src/components/ui/`)
+- [x] Setup UI dasar (Model C): Tailwind CSS v4 (`@theme`), Radix Primitives kustom, toggle Light/Dark (*Lontar*/*Malam*) persisten, fallback *Reduce Transparency*, dan peningkatan **Liquid Glass UI Modal Window** (iOS 26 inspired: tepi refraktif spekular, kilau kaustik interaktif mengikuti kursor, `.kreiya-liquid-modal` & `.kreiya-glass-well` di `src/app/globals.css`, `StudioDialog.tsx`, `LiquidGlassPanel.tsx`)
+- [x] Wireframe 6 halaman inti: dokumentasi di [docs/wireframes-minggu-1.md](docs/wireframes-minggu-1.md) + *scaffold* rute interaktif Liquid Glass untuk Beranda (`/`), Explore (`/explore`), Profil kreator (`/kreator/[handle]`), Form brief (`/brief/[serviceId]`), Workspace order (`/orders/[id]`), dan Studio (`/studio`)
+- [x] Setup tooling repo (Model B): ESLint (`eslint.config.mjs`) & Prettier (`.prettierrc`, `.prettierignore`, skrip `npm run lint` & `npm run format` di `package.json`)
 - [ ] Siapkan akun: Supabase, Cloudflare (R2 + DNS), sandbox Midtrans, domain
 
+> [!NOTE]
+> **Catatan Handoff untuk Antigravity (Akhir Minggu 1):**
+> Seluruh pekerjaan kode Minggu 1 sudah selesai dan terverifikasi (`npm run typecheck`, `npm run lint`, `npm run build`). Tersisa penyiapan akun eksternal (Supabase, Cloudflare R2, Midtrans Sandbox, Vercel staging) secara manual oleh pemilik proyek. Saat melanjutkan di Antigravity, langsung mulai dari **Minggu 2: Database & Auth** (audit/sinkronisasi `prisma/schema.prisma` ke Supabase, seed data, Auth Google/Discord, dan `src/proxy.ts`).
+
 **Model:** C untuk design token Liquid Glass dan komponen dasar, B untuk konfigurasi tooling.
-**Demo:** halaman awal dengan floating Liquid Glass navbar, toggle Lontar/Malam, dan komponen dasar sudah ter-deploy di domain staging.
+**Demo:** halaman awal dengan floating Liquid Glass navbar, modal window Liquid Glass, toggle Lontar/Malam, dan navigasi 6 halaman wireframe inti siap di-deploy ke domain staging.
 
 ### Minggu 2: Database & Auth
-- [ ] `schema.prisma`: `users`, `artist_profiles`, `services`, `orders`, `order_status_history`, `milestones`, `ledger_entries` (pemisahan akun pass-through vs platform revenue), `licenses`, `messages`, `reports`
-- [ ] Migrasi ke Supabase, lalu seed data (kategori termasuk *Nusantara Heritage*, 5 kreator demo dengan placeholder jujur)
-- [ ] Login Google/Discord dan onboarding pilih role (Kreator / Pembeli)
-- [ ] `src/proxy.ts` (Next.js 16) untuk proteksi route per role
+- [x] `schema.prisma`: `users`, `artist_profiles` (tanpa kolom `wallet_balance`), `categories`, `services`, `orders`, `order_status_history`, `milestones`, `ledger_entries` (pemisahan akun pass-through vs platform revenue sesuai ADR-001), `licenses`, `messages`, `reports` + singleton `src/lib/db/prisma.ts`
+- [ ] Migrasi ke Supabase (`npm run db:migrate`), lalu seed data (`npm run db:seed` — skrip `prisma/seed.ts` sudah siap: 7 kategori termasuk *Motif Nusantara* & 5 kreator demo, tinggal dijalankan setelah `DATABASE_URL` & `DIRECT_URL` Supabase diisi di `.env.local`)
+- [x] Login Google/Discord (`/login`, `/auth/callback`) dan onboarding pilih role Kreator/Pembeli (`/onboarding` + Server Action tervalidasi Zod di `src/lib/validators/auth.ts` & `src/lib/services/auth.ts`)
+- [x] `src/proxy.ts` (Next.js 16) untuk penyegaran sesi Supabase SSR dan proteksi route per role (`/studio`, `/curator`, `/orders`, `/onboarding`)
+
+> [!IMPORTANT]
+> **Catatan Handoff untuk Antigravity (Akhir Minggu 2 — Lihat `progressGeminiapp.md`):**
+> - Seluruh **pekerjaan kode Minggu 1 & Minggu 2** sudah selesai dan terverifikasi (`prisma validate`, `typecheck`, `lint`, `npx next build --webpack`).
+> - Seluruh **langkah manual pemilik proyek** (pembuatan akun Supabase, Cloudflare R2, Midtrans Sandbox, pengisian `.env.local`, eksekusi `npm run db:migrate` & `npm run db:seed`, serta deploy Vercel staging) **BELUM DILAKUKAN** dan akan dikerjakan pemilik proyek nanti.
+> - **Jangan** jalankan `db:migrate` / `db:seed` atau mengasumsikan layanan eksternal sudah terhubung sebelum pemilik proyek mengonfirmasi. Pertahankan *graceful fallback* lokal saat melanjutkan pengerjaan kode **Minggu 3: Profil Kreator & Layanan**.
 
 **Model:** A untuk desain skema dan relasi ledger, B untuk alur auth, onboarding, dan seed data.
 **Demo:** pengguna bisa login dan masuk dashboard sesuai role.
 
 ### Minggu 3: Profil Kreator & Layanan
-- [ ] Halaman `/@username`: header, bio, badge *Kreiya-Verified*, tab Komisi dan Portofolio
-- [ ] Studio: CRUD layanan (harga, slot Open/Waitlist/Full, estimasi hari, jumlah revisi, multiplier lisensi)
-- [ ] Upload portofolio ke R2 lewat presigned URL
-- [ ] Konversi WebP dan watermark dengan `sharp`
+- [x] Halaman `/@username` (rewrite di `next.config.ts` → `/kreator/[handle]` + header `X-Robots-Tag: noai, noimageai`): header, bio, badge *Kreiya-Verified*, tab **Komisi** dan **Portofolio** (`CreatorProfileView.tsx`, `src/lib/services/service.ts`)
+- [x] Studio (`/studio`): CRUD layanan lengkap (`StudioWorkbench.tsx`, Server Actions `src/app/(studio)/studio/actions.ts`, validasi Zod `src/lib/validators/service.ts`) — harga, slot `OPEN`/`WAITLIST`/`FULL`, estimasi hari, jumlah revisi, multiplier lisensi
+- [x] Upload portofolio ke Cloudflare R2 lewat *presigned URL* (`src/lib/storage/r2.ts`, `src/app/api/storage/presign/route.ts` — *graceful fallback* sampai kredensial R2 diisi di `.env.local`)
+- [x] Konversi WebP dan watermark dengan `sharp` (`src/lib/storage/watermark.ts`, `src/app/api/storage/portfolio/route.ts` + header `X-Robots-Tag: noai, noimageai`)
 
 **Model:** B untuk Studio, CRUD, dan upload R2, C untuk halaman profil.
-**Demo:** kreator bisa membuat etalase lengkap.
+**Demo:** kreator bisa membuat etalase lengkap (CRUD layanan + proses WebP watermark lokal; simpan permanen aktif begitu Supabase & R2 diisi di `.env.local`).
 
 ### Minggu 4: Eksplorasi & Beranda
-- [ ] `/explore` dengan floating Liquid Glass filter dock (kategori, harga, status slot, lisensi) + pagination serta state kosong, memuat, dan error
-- [ ] Landing page: hero, showcase kreator, penjelasan escrow, skema biaya transparan, lisensi, dan *Proof of Process*
-- [ ] Draf Syarat & Ketentuan (posisi hukum *Agent/Intermediary*) serta template lisensi Personal, Komersial (+Rp250.000), dan Eksklusif (+Rp1.200.000) sesuai UU Hak Cipta No. 28/2014
+- [x] `/explore` dengan floating Liquid Glass filter dock (kategori, harga, status slot, lisensi, verified, urutan) + pagination serta state kosong, memuat, dan error (`ExploreCatalog.tsx`, `src/lib/services/explore.ts`)
+- [x] Landing page & halaman `/ketentuan`: hero, showcase kreator, penjelasan escrow, skema biaya transparan **Hybrid Margin-First** (5% kreator + 3% min. Rp3.000 pembeli + MDR pass-through), lisensi, dan *Proof of Process* (`src/app/(marketing)/ketentuan/page.tsx`)
+- [x] Draf Syarat & Ketentuan (posisi hukum *Agent/Intermediary*) serta template lisensi Personal (`+Rp0`), Komersial (`+Rp250.000`), dan Eksklusif (`+Rp1.200.000`) sesuai UU Hak Cipta No. 28/2014 ([docs/legal/ketentuan-dan-lisensi-draft.md](docs/legal/ketentuan-dan-lisensi-draft.md) — wajib ditinjau konsultan hukum/pajak sebelum transaksi uang sungguhan)
 
 **Model:** C untuk landing dan explore, A untuk logika query filter dan draf klausul legal/lisensi.
-**Demo:** pengunjung bisa menjelajah dan menemukan kreator.
+**Demo:** pengunjung bisa menjelajah katalog dengan filter lengkap + pagination, melihat profil `/@username`, serta membaca skema biaya dan klausul lisensi.
 
 ---
 
 ## Bulan 2 — Inti Transaksi
 
 ### Minggu 5: Brief & State Machine Order
-- [ ] Form brief terstruktur dan wizard lisensi dengan kalkulasi harga **Hybrid Margin-First** (harga dasar + lisensi + Buyer Service Fee 3% min. Rp3.000 + estimasi MDR Midtrans; potongan 5% di sisi kreator ditampilkan transparan)
-- [ ] Fungsi `transitionOrder(orderId, event)` di `src/lib/services/` dan tabel riwayat status
-- [ ] Kreator bisa menerima atau menolak brief, dengan penguncian slot (`SELECT ... FOR UPDATE`)
+- [x] Form brief terstruktur dan wizard lisensi (`/brief/[serviceId]`, `BriefWizard.tsx`, `actions.ts`, validasi Zod `src/lib/validators/order.ts`) dengan kalkulasi harga **Hybrid Margin-First** (`src/lib/services/pricing.ts`: harga dasar + lisensi + Buyer Service Fee 3% min. Rp3.000 + estimasi MDR Midtrans; potongan 5% di sisi kreator ditampilkan transparan)
+- [x] Fungsi `transitionOrder(orderId, event)` di `src/lib/services/order.ts` lengkap dengan tabel transisi state machine dan pencatatan riwayat status (`order_status_history`)
+- [x] Kreator bisa menerima atau menolak brief di `/studio` (tab **Antrean Brief**, `order-actions.ts`), dengan penguncian slot atomik `SELECT ... FOR UPDATE` dalam transaksi Prisma
 
 ```
 BRIEF_SUBMITTED → ACCEPTED → FUNDED → IN_PROGRESS
@@ -118,7 +129,7 @@ Cabang: DISPUTED, CANCELLED (refund untuk porsi yang belum dikerjakan)
 ```
 
 **Model:** A untuk state machine dan penguncian slot (bagian paling kritis), C untuk wizard UI.
-**Demo:** order berjalan dari brief sampai diterima.
+**Demo:** order berjalan dari brief sampai diterima (simulasi lokal aktif penuh; persistensi & `SELECT ... FOR UPDATE` live aktif begitu Supabase terhubung).
 
 ### Minggu 6: Pembayaran Midtrans & Escrow
 - [ ] Checkout **Midtrans Snap** (QRIS / VA / e-wallet) dengan rincian *pass-through* MDR
