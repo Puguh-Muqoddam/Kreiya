@@ -1,48 +1,59 @@
 # Kreiya (Progressive • Equality • Traditional)
-> **Marketplace Komisi Seni Human-Made Indonesia & Ekosistem Lisensi Legal**  
-> *Dimigrasikan dari percakapan [31b94203-7afb-4b51-971c-8fec4e667969](conversation://31b94203-7afb-4b51-971c-8fec4e667969)*
+
+> **Marketplace Komisi Seni Human-Made Indonesia & Ekosistem Lisensi Legal**
 
 ---
 
 ## Ringkasan Proyek
 
-**Kreiya** adalah platform marketplace komisi seni digital dan tradisional buatan tangan manusia (*100% Human-Made*) yang memadukan manajemen kuota slot komisi ala **[VGen.co](https://vgen.co/)** dan kemudahan transaksi pembayaran lokal ala **[Commis.id](https://commis.id/)**, dilengkapi proteksi hak kekayaan intelektual (HKI) serta verifikasi proses kreatif non-AI generatif.
+**Kreiya** adalah platform komersial (*for-profit*) marketplace komisi karya seni digital dan tradisional buatan tangan manusia (*100% Human-Made*). Kreiya memadukan alur slot komisi terstruktur ala **[VGen.co](https://vgen.co/)** dan kemudahan pembayaran lokal ala **[Commis.id](https://commis.id/)**, dilengkapi verifikasi proses kreatif non-AI (*Proof of Process*), *milestone escrow* **Midtrans**, dan sertifikat lisensi hukum berbasis **UU Hak Cipta No. 28 Tahun 2014**.
 
-- **Dokumen Arsitektur Lengkap**: [implementation.md](file:///c:/Users/ThinkPad/OneDrive/Dokumen/AG/Kreiya/implementation.md)
-- **Panduan Identitas Desain**: [DESIGN.md](file:///c:/Users/ThinkPad/OneDrive/Dokumen/AG/Kreiya/DESIGN.md)
-- **Naskah Proposal PKM-K (34 Halaman)**: [docs/proposal_kreiya_pkm-k.pdf](file:///c:/Users/ThinkPad/OneDrive/Dokumen/AG/Kreiya/docs/proposal_kreiya_pkm-k.pdf)
-- **Skema Database PostgreSQL**: [prisma/schema.prisma](file:///c:/Users/ThinkPad/OneDrive/Dokumen/AG/Kreiya/prisma/schema.prisma)
-
----
-
-## Tiga Pilar Identitas Kreiya
-
-1. **Progressive (Progresif)**: Teknologi yang melindungi karya manusia (*pro-human tech*) lewat inspeksi lapisan file kerja (`.PSD`, `.CLIP`, `.SAI`, `.PROCREATE`), rekaman *timelapse*, dan pembuatan kontrak lisensi otomatis beserta hash `SHA-256`.
-2. **Equality (Kesetaraan)**: Menyetarakan posisi tawar antara seniman independen/tradisional dan pemberi komisi (individu, VTuber, UMKM, korporasi) melalui rekening bersama (*milestone escrow*) dengan komisi platform flat 5% serta kejelasan hak ekonomi berdasarkan UU Hak Cipta No. 28 Tahun 2014.
-3. **Traditional (Tradisional)**: Berakar pada nilai *kriya* (kerajinan tangan manusia) dan kekayaan budaya Nusantara dari lebih dari 300 kelompok etnis di Indonesia.
+- **Roadmap Pembangunan (8 Minggu MVP + Beta & Launch):** [roadmapKreiya.md](roadmapKreiya.md)
+- **Keputusan Arsitektur, Profit & Pajak (Tahap 0):** [docs/adr-001-tahap-0.md](docs/adr-001-tahap-0.md)
+- **Panduan Desain (Liquid Glass + Nusantara):** [DESIGN.md](DESIGN.md)
+- **Blueprint Modul Inti:** [implementation.md](implementation.md)
+- **Referensi Skema Database:** [prisma/schema.prisma](prisma/schema.prisma)
 
 ---
 
-## Empat Modul Inti Platform
+## Arsitektur & Standar Utama
 
-1. **Verifikasi "Kreiya-Verified" & Bukti Proses (*Proof of Process*)**
-   - Mengizinkan alat bantu non-generatif (*color correction, noise reduction, smart selection*) namun melarang penuh *Generative AI* (*text-to-image*).
-   - Mengikuti **UU PDP No. 27 Tahun 2022**: file mentah ber-layer disimpan di penyimpanan privat terenkripsi hanya untuk verifikasi kurator dan dihapus otomatis setelah masa retensi berakhir.
-2. **Komisi Berbasis Slot & Milestone Escrow**
-   - Pembayaran dijamin di muka melalui kanal lokal (QRIS, Virtual Account, E-Wallet).
-   - Pencairan dana bertahap mengikuti persetujuan: **Tahap 1: Sketsa Kasar (Watermarked)** -> **Tahap 2: Lineart & Warna Dasar** -> **Tahap 3: Final Render + Proof of Process**.
-3. **Kalkulator & Kontrak Lisensi Pintar (UU Hak Cipta No. 28/2014)**
-   - Menghasilkan sertifikat lisensi digital sesuai peruntukan: *Personal*, *Komersial (+Rp250.000)*, atau *Lisensi Eksklusif (+Rp1.200.000)*, tercatat dengan sidik jari digital `SHA-256`.
-4. **Katalog Dual-Market (B2C & B2B UMKM/Budaya)**
-   - Melayani pesanan ilustrasi karakter/VTuber (B2C) sekaligus kebutuhan maskot UMKM, kemasan produk lokal, dan kolaborasi institusi budaya (B2B).
+- **Stack Aplikasi:** Next.js 16 (App Router, `proxy.ts`), React 19, TypeScript, Tailwind CSS v4, Radix Primitives / shadcn kustom.
+- **Sistem Desain:** **Apple Liquid Glass** khusus pada *Navigation & Floating Control Layer* (`src/components/glass/`) dipadukan *Content Layer* solid *Lontar* & *Malam* (`src/components/ui/`, Dual Theme + aksen *Soga* & *Tarum*) agar warna karya tetap akurat dan kontras selalu memenuhi WCAG AA.
+- **Database, Auth & Storage:** Supabase (PostgreSQL, Auth Google/Discord, Realtime) + Prisma ORM, serta Cloudflare R2 (`public` WebP ber-watermark + `X-Robots-Tag: noai, noimageai`; `private` bukti proses TTL 30 hari sesuai UU PDP).
+- **Pembayaran & Monetisasi (Hybrid Margin-First):** Midtrans Snap (QRIS, VA, e-wallet) dengan fee kreator **5%** + Buyer Service Fee **3% (min. Rp3.000)** + MDR *pass-through* ke pembeli, serta pemisahan `ledger_entries` *pass-through* vs *platform revenue* (*Agent Model*).
 
 ---
 
-## Menjalankan Prototipe Frontend
+## Struktur Folder (Modular Monolith)
+
+```text
+src/
+├── app/
+│   ├── (marketing)/          # Landing, harga, info B2B, legal
+│   ├── (auth)/               # Login Google/Discord, onboarding role
+│   ├── (marketplace)/        # /explore, /@username, brief, /orders/[id]
+│   ├── (studio)/             # Dashboard kreator, layanan, slot, dompet
+│   ├── (curator)/            # Panel kurator verifikasi & sengketa
+│   └── api/webhooks/midtrans/# Webhook Midtrans (SHA-512 + idempoten)
+├── components/
+│   ├── ui/                   # Komponen Content Layer solid
+│   └── glass/                # Komponen Navigation/Control Liquid Glass
+└── lib/
+    ├── db/                   # Prisma client & helper transaksi
+    ├── services/             # Logika bisnis (orders, escrow, ledger, lisensi)
+    ├── validators/           # Skema validasi Zod
+    ├── payment/              # Integrasi Midtrans Snap
+    └── storage/              # Cloudflare R2 & watermark sharp
+```
+
+---
+
+## Menjalankan Proyek Secara Lokal
 
 ```bash
 npm install
 npm run dev
 ```
 
-Buka `http://localhost:3000` di peramban untuk mencoba prototipe interaktif **Kreiya**.
+Buka `http://localhost:3000` di peramban. Prototipe awal sebelum pembangunan ulang diarsipkan utuh pada branch Git `archive/prototype-v0`.

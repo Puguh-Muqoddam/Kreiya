@@ -1,30 +1,31 @@
 # Roadmap Pembangunan Platform KREIYA
 
-> Marketplace komisi seni *human-made* Indonesia dengan sistem *milestone escrow* dan lisensi legal. Proyek ini mengikuti siklus 4 bulan PKM-K.
+> Marketplace komisi seni *human-made* Indonesia berorientasi komersial (*for-profit*) dengan *milestone escrow* Midtrans dan lisensi legal UU Hak Cipta No. 28 Tahun 2014.
 > Pilar brand: **Progressive • Equality • Traditional**.
-> Website dibangun dalam **8 minggu pertama**. Bulan ke-3 dan ke-4 dipakai untuk closed beta dan peluncuran.
+> Website dibangun dalam **8 minggu pertama**. Bulan ke-3 dan ke-4 dipakai untuk closed beta, peluncuran publik, dan optimasi profit/unit economics.
 > Satu sprint = 1 minggu, dan setiap sprint harus selesai dengan sesuatu yang bisa didemokan.
 
-Dokumen acuan: [implementation.md](implementation.md) · [DESIGN.md](DESIGN.md) · [docs/proposal_kreiya_pkm-k.pdf](docs/proposal_kreiya_pkm-k.pdf)
+Dokumen acuan: [docs/adr-001-tahap-0.md](docs/adr-001-tahap-0.md) · [DESIGN.md](DESIGN.md) · [implementation.md](implementation.md)
 
 ---
 
-## Ringkasan Arsitektur MVP
+## Ringkasan Arsitektur & Model Bisnis MVP
 
-| Lapisan | Pilihan |
+| Lapisan | Pilihan Terkunci (ADR-001) |
 | :--- | :--- |
-| **App** | Next.js 16 (App Router) + React 19 + TypeScript, satu monolith dengan logika bisnis di `src/lib/services/` |
-| **UI** | Tailwind CSS v4 dengan token warna dari `DESIGN.md` (tema Lontar & Malam), komponen dasar shadcn/ui yang disesuaikan |
+| **App** | Next.js 16 (App Router, `proxy.ts`) + React 19 + TypeScript — Modular Monolith berbasis Route Groups (`(marketing)`, `(auth)`, `(marketplace)`, `(studio)`, `(curator)`) dengan logika bisnis di `src/lib/services/` |
+| **UI & Tema** | Tailwind CSS v4 + Radix Primitives / shadcn kustom — **Apple Liquid Glass** (khusus *Navigation/Control Layer*) dipadukan *Content Layer* solid *Lontar* & *Malam* (Dual Theme + aksen *Soga* & *Tarum*) |
 | **Database & Auth** | Supabase (PostgreSQL, Auth Google/Discord, Realtime) + Prisma ORM |
-| **Storage** | Cloudflare R2: bucket `public` untuk WebP ber-watermark, bucket `private` untuk bukti proses (TTL 30 hari, sesuai UU PDP) |
-| **Pembayaran** | Midtrans atau Xendit (QRIS, VA, e-wallet, payout) |
-| **Validasi** | Zod di setiap Server Action dan API route |
+| **Storage** | Cloudflare R2: bucket `public` untuk WebP ber-watermark (`X-Robots-Tag: noai, noimageai`), bucket `private` untuk bukti proses (TTL 30 hari, sesuai UU PDP) |
+| **Pembayaran** | **Midtrans** (Snap: QRIS, VA, e-wallet; payout manual admin di MVP lalu Midtrans Iris saat volume tumbuh) |
+| **Monetisasi & Pajak** | **Hybrid Margin-First** (Fee kreator 5% + Buyer Service Fee 3% min. Rp3.000 + MDR Midtrans pass-through ke pembeli + upsell Kreator Pro & B2B 12%). Skema **Agent/Intermediary** dengan pemisahan ledger pass-through vs revenue agar omzet pajak hanya dihitung dari fee platform (bukan GMV) |
+| **Validasi** | Zod di setiap Server Action dan API route (`src/lib/validators/`) |
 | **Cron** | Vercel Cron atau Supabase `pg_cron` |
 | **Notifikasi** | Email lewat Resend, Discord webhook |
 | **Deploy** | Vercel, dengan DNS dan CDN di Cloudflare |
 
 > [!IMPORTANT]
-> Next.js versi ini punya *breaking changes*. Sebelum menulis kode, minta agent membaca panduan di `node_modules/next/dist/docs/` (lihat `AGENTS.md`).
+> Next.js versi ini punya *breaking changes* (termasuk `proxy.ts` menggantikan `middleware.ts`). Sebelum menulis kode, minta agent membaca panduan di `node_modules/next/dist/docs/` (lihat `AGENTS.md`).
 
 ---
 
@@ -50,34 +51,34 @@ Model yang tersedia tergantung paket Antigravity yang kamu pakai. Pilih model se
 
 ---
 
-## Tahap 0 — Reset Proyek (1–3 hari)
+## Tahap 0 — Reset Proyek (Selesai)
 
-- [ ] Pindahkan prototipe lama ke branch `archive/prototype-v0` dan simpan `DESIGN.md`, `implementation.md`, `docs/`, serta `prisma/schema.prisma` sebagai referensi
-- [ ] Ganti semua sisa nama TARAKA menjadi **Kreiya** di dokumen dan aset
-- [ ] Tetapkan keputusan teknis: pilihan payment gateway, Tailwind vs CSS murni, struktur folder
-- [ ] Buat `AGENTS.md` dan aturan proyek (konvensi kode, bahasa UI Indonesia, larangan aset AI)
+- [x] Inisialisasi Git, arsipkan prototipe lama ke branch `archive/prototype-v0`, dan bersihkan `src/` di `main` menjadi skeleton Modular Monolith Next.js 16 (tetap menyimpan `DESIGN.md`, `implementation.md`, `docs/`, dan `prisma/schema.prisma` sebagai referensi)
+- [x] Pastikan seluruh kode aktif dan dokumen bersih dari nama lama TARAKA dan konsisten memakai **Kreiya**
+- [x] Tetapkan keputusan teknis & komersial di [docs/adr-001-tahap-0.md](docs/adr-001-tahap-0.md): Midtrans, Hybrid Margin-First + efisiensi pajak agent-model, Liquid Glass + Nusantara Dual Theme (Tailwind v4 + Radix/shadcn), dan struktur Route Groups
+- [x] Buat `AGENTS.md`, lifecycle hooks (`.agents/hooks.json`), dan workspace skills khusus Kreiya
 
 **Model:** A untuk keputusan arsitektur, B untuk rename dan bersih-bersih.
-**Demo:** repo bersih dengan dokumen acuan yang konsisten memakai nama Kreiya.
+**Demo:** repo bersih dengan branch `archive/prototype-v0`, skeleton Modular Monolith di `main`, dan dokumen acuan konsisten memakai nama Kreiya.
 
 ---
 
 ## Bulan 1 — Fondasi & Desain
 
-### Minggu 1: Setup & Sistem Desain
-- [ ] Finalisasi brand Kreiya: wordmark, palet Soga/Tarum (Lontar & Malam), tipografi Fraunces, Plus Jakarta Sans, dan JetBrains Mono, serta motif *notary stamp*
+### Minggu 1: Setup & Sistem Desain (Liquid Glass + Nusantara)
+- [ ] Finalisasi sistem desain Kreiya di `DESIGN.md`: wordmark, dual theme *Lontar* & *Malam*, aksen *Soga* & *Tarum*, tipografi `Fraunces` / `Plus Jakarta Sans` / `JetBrains Mono`, serta komponen *Liquid Glass* khusus *Navigation/Control Layer* (`src/components/glass/`) dan *Content Layer* solid (`src/components/ui/`)
 - [ ] Wireframe 6 halaman inti: Beranda, Explore, Profil kreator, Form brief, Workspace order, Studio
-- [ ] Setup repo: Next.js 16, TypeScript, Tailwind v4, ESLint, Prettier, design token dari `DESIGN.md`
-- [ ] Siapkan akun: Supabase, Cloudflare (R2 + DNS), sandbox Midtrans/Xendit, domain
+- [ ] Setup repo: Tailwind CSS v4 (`@theme`), Radix Primitives / shadcn kustom, ESLint, Prettier, toggle Light/Dark persisten
+- [ ] Siapkan akun: Supabase, Cloudflare (R2 + DNS), sandbox Midtrans, domain
 
-**Model:** C untuk design token dan komponen dasar, B untuk konfigurasi tooling.
-**Demo:** halaman kosong dengan tema Kreiya sudah ter-deploy di domain staging.
+**Model:** C untuk design token Liquid Glass dan komponen dasar, B untuk konfigurasi tooling.
+**Demo:** halaman awal dengan floating Liquid Glass navbar, toggle Lontar/Malam, dan komponen dasar sudah ter-deploy di domain staging.
 
 ### Minggu 2: Database & Auth
-- [ ] `schema.prisma`: `users`, `artist_profiles`, `services`, `orders`, `order_status_history`, `milestones`, `ledger_entries`, `licenses`, `messages`, `reports`
+- [ ] `schema.prisma`: `users`, `artist_profiles`, `services`, `orders`, `order_status_history`, `milestones`, `ledger_entries` (pemisahan akun pass-through vs platform revenue), `licenses`, `messages`, `reports`
 - [ ] Migrasi ke Supabase, lalu seed data (kategori termasuk *Nusantara Heritage*, 5 kreator demo dengan placeholder jujur)
 - [ ] Login Google/Discord dan onboarding pilih role (Kreator / Pembeli)
-- [ ] Middleware atau proxy untuk proteksi route per role
+- [ ] `src/proxy.ts` (Next.js 16) untuk proteksi route per role
 
 **Model:** A untuk desain skema dan relasi ledger, B untuk alur auth, onboarding, dan seed data.
 **Demo:** pengguna bisa login dan masuk dashboard sesuai role.
@@ -92,11 +93,11 @@ Model yang tersedia tergantung paket Antigravity yang kamu pakai. Pilih model se
 **Demo:** kreator bisa membuat etalase lengkap.
 
 ### Minggu 4: Eksplorasi & Beranda
-- [ ] `/explore` dengan filter kategori, harga, status slot, dan lisensi, ditambah pagination serta state kosong, memuat, dan error
-- [ ] Landing page: hero, showcase kreator, penjelasan escrow, lisensi, dan *Proof of Process*
-- [ ] Template dokumen lisensi Personal, Komersial (+Rp250.000), dan Eksklusif (+Rp1.200.000). Konsultasikan dengan dosen atau pihak yang paham UU Hak Cipta No. 28/2014
+- [ ] `/explore` dengan floating Liquid Glass filter dock (kategori, harga, status slot, lisensi) + pagination serta state kosong, memuat, dan error
+- [ ] Landing page: hero, showcase kreator, penjelasan escrow, skema biaya transparan, lisensi, dan *Proof of Process*
+- [ ] Draf Syarat & Ketentuan (posisi hukum *Agent/Intermediary*) serta template lisensi Personal, Komersial (+Rp250.000), dan Eksklusif (+Rp1.200.000) sesuai UU Hak Cipta No. 28/2014
 
-**Model:** C untuk landing dan explore, A untuk logika query filter dan draf klausul lisensi.
+**Model:** C untuk landing dan explore, A untuk logika query filter dan draf klausul legal/lisensi.
 **Demo:** pengunjung bisa menjelajah dan menemukan kreator.
 
 ---
@@ -104,36 +105,36 @@ Model yang tersedia tergantung paket Antigravity yang kamu pakai. Pilih model se
 ## Bulan 2 — Inti Transaksi
 
 ### Minggu 5: Brief & State Machine Order
-- [ ] Form brief terstruktur dan wizard lisensi dengan kalkulasi harga plus fee 5%
-- [ ] Fungsi `transitionOrder(orderId, event)` dan tabel riwayat status
+- [ ] Form brief terstruktur dan wizard lisensi dengan kalkulasi harga **Hybrid Margin-First** (harga dasar + lisensi + Buyer Service Fee 3% min. Rp3.000 + estimasi MDR Midtrans; potongan 5% di sisi kreator ditampilkan transparan)
+- [ ] Fungsi `transitionOrder(orderId, event)` di `src/lib/services/` dan tabel riwayat status
 - [ ] Kreator bisa menerima atau menolak brief, dengan penguncian slot (`SELECT ... FOR UPDATE`)
 
 ```
 BRIEF_SUBMITTED → ACCEPTED → FUNDED → IN_PROGRESS
   → Milestone 1 (Sketsa, watermark)  SUBMITTED → APPROVED → release X%  (kunci anti-ghosting)
   → Milestone 2 (Lineart & Warna)    SUBMITTED → APPROVED → release Y%
-  → Milestone 3 (Final + Proof)      SUBMITTED → APPROVED → COMPLETED → release sisa − 5% fee
+  → Milestone 3 (Final + Proof)      SUBMITTED → APPROVED → COMPLETED → release sisa − 5% creator fee
 Cabang: DISPUTED, CANCELLED (refund untuk porsi yang belum dikerjakan)
 ```
 
 **Model:** A untuk state machine dan penguncian slot (bagian paling kritis), C untuk wizard UI.
 **Demo:** order berjalan dari brief sampai diterima.
 
-### Minggu 6: Pembayaran & Escrow
-- [ ] Checkout Midtrans Snap atau Xendit Invoice (QRIS / VA / e-wallet)
-- [ ] Webhook: verifikasi signature dan idempotensi, lalu ledger mencatat `HOLD`
+### Minggu 6: Pembayaran Midtrans & Escrow
+- [ ] Checkout **Midtrans Snap** (QRIS / VA / e-wallet) dengan rincian *pass-through* MDR
+- [ ] Webhook `/api/webhooks/midtrans`: verifikasi *SHA-512 signature* Midtrans dan idempotensi, lalu `ledger_entries` mencatat `ESCROW_HOLD`, `BUYER_SERVICE_FEE`, dan `PG_MDR_PASSTHROUGH` secara terpisah
 - [ ] Halaman invoice dan status pembayaran
 
 > [!CAUTION]
-> Menahan dana milik pihak lain diatur oleh Bank Indonesia. Gunakan fitur *split/hold* dari payment gateway resmi dan konsultasikan model escrow sebelum menerima uang sungguhan.
+> Menahan dana milik pihak lain diatur oleh Bank Indonesia, dan pemisahan omzet fee vs GMV perlu selaras dengan pembukuan pajak. Gunakan mekanisme settlement Midtrans yang sesuai dan konsultasikan struktur badan usaha (mis. PT Perorangan/CV) serta pajak PPh Final UMKM 0,5% (PP 55/2022) dengan konsultan pajak sebelum menerima uang sungguhan.
 
 **Model:** A untuk webhook, idempotensi, dan ledger. D jika webhook bermasalah.
-**Demo:** bayar di sandbox, lalu order otomatis menjadi `FUNDED`.
+**Demo:** bayar di sandbox Midtrans, lalu order otomatis menjadi `FUNDED`.
 
 ### Minggu 7: Workspace Milestone & Chat
-- [ ] `/orders/[id]`: timeline, upload milestone dengan watermark, tombol approve atau minta revisi
+- [ ] `/orders/[id]`: timeline pada permukaan solid, upload milestone dengan watermark, tombol approve atau minta revisi
 - [ ] Upload bukti proses (tahapan sketsa, timelapse, atau file kerja) ke bucket private
-- [ ] Ledger `RELEASE` per milestone dan `FEE` 5%. Saldo selalu dihitung dari ledger
+- [ ] Ledger `CREATOR_RELEASE` per milestone dan `CREATOR_PLATFORM_FEE` 5%. Saldo kreator dan laporan omzet platform selalu dihitung dari `ledger_entries`
 - [ ] Chat realtime (Supabase Realtime) dan notifikasi email
 
 **Model:** B untuk workspace order, A untuk pencatatan ledger, D untuk bug realtime.
@@ -143,9 +144,9 @@ Cabang: DISPUTED, CANCELLED (refund untuk porsi yang belum dikerjakan)
 - [ ] Generate PDF sertifikat lisensi yang berisi hash SHA-256 karya final
 - [ ] Panel kurator: antrean verifikasi badge, laporan indikasi AI, dan sengketa
 - [ ] Cron: auto-approve milestone setelah 7 hari dan penanda order telat
-- [ ] Penarikan dana (manual oleh admin dulu, payout otomatis menyusul)
-- [ ] Hardening: rate limit, validasi Zod, RLS Supabase, header `X-Robots-Tag: noai, noimageai`, lifecycle rule R2
-- [ ] Review keamanan dan audit aksesibilitas menyeluruh sebelum rilis
+- [ ] Penarikan dana (manual oleh admin dulu, Midtrans Iris menyusul)
+- [ ] Hardening: rate limit, validasi Zod, RLS Supabase, header `X-Robots-Tag: noai, noimageai`, lifecycle rule R2 (TTL 30 hari)
+- [ ] Review keamanan, audit kontras Dual Theme (termasuk *Reduce Transparency*), dan audit aksesibilitas menyeluruh sebelum rilis
 
 **Model:** B untuk PDF, panel kurator, dan cron, A untuk review keamanan akhir.
 **Demo:** **MVP rilis di domain resmi.**
@@ -158,22 +159,22 @@ Cabang: DISPUTED, CANCELLED (refund untuk porsi yang belum dikerjakan)
 | :--- | :--- | :--- |
 | 9 | Rekrut dan verifikasi 30–50 kreator, workshop singkat HKI dan lisensi | B untuk materi dan email undangan |
 | 10–11 | 100 pembeli awal, pantau transaksi nyata, perbaiki bug harian, kumpulkan feedback | D untuk bug sulit, B untuk perbaikan harian |
-| 12 | Optimasi gambar dan performa mobile, aktifkan payout otomatis, perbaikan UX | C untuk UX, A untuk payout |
+| 12 | Optimasi gambar dan performa mobile, aktifkan payout otomatis (Midtrans Iris), perbaikan UX | C untuk UX, A untuk payout |
 
 **Target:** 30 kreator terverifikasi · 50 transaksi sukses · rata-rata waktu pengerjaan ≤ 14 hari · kepuasan ≥ 4.0/5.0
 
 ---
 
-## Bulan 4 — Peluncuran & Evaluasi
+## Bulan 4 — Peluncuran Komersial & Optimasi Profit
 
 | Minggu | Kegiatan | Model |
 | :--- | :--- | :--- |
 | 13 | Peluncuran publik, *Kreiya Showcase*, dan kampanye *Kreiya Creative Challenge* | C untuk halaman kampanye |
-| 14 | Halaman B2B sederhana: form kebutuhan UMKM, korporasi, atau institusi budaya, dicocokkan manual | B |
-| 15 | Dashboard analitik: GMV, retensi, rata-rata waktu pengerjaan, pendapatan kreator | B, atau A untuk query metrik |
-| 16 | Laporan akhir PKM-K dan rencana fase 2 | B untuk penyusunan, A untuk analisis |
+| 14 | Halaman B2B Managed Commission (margin 12%): form kebutuhan UMKM, agensi, atau korporasi, dicocokkan manual | B |
+| 15 | Dashboard unit economics & analitik: GMV, *net platform revenue* (omzet pajak), take rate, retensi, dan pendapatan kreator | B, atau A untuk query metrik & ekspor laporan pajak |
+| 16 | Audit unit economics, pembukuan ledger/pajak agent-model, dan rencana scale-up Fase 2 (**Kreator Pro** subscription & Iris payout) | B untuk penyusunan, A untuk analisis |
 
-**Target:** 50 seniman terverifikasi non-AI · 50 transaksi sukses · 3 mitra UMKM + 1 korporasi · pendapatan seniman naik ≥ 30% · retensi ≥ 60%
+**Target:** 50+ kreator terverifikasi non-AI · 50+ transaksi sukses · 3 mitra UMKM + 1 korporasi · *net take rate* ≥ 8% di luar MDR · retensi ≥ 60%
 
 ---
 
@@ -181,38 +182,36 @@ Cabang: DISPUTED, CANCELLED (refund untuk porsi yang belum dikerjakan)
 
 Proyek ini dilengkapi *agent harness* lokal agar setiap sesi pengembangan konsisten mengikuti aturan Kreiya:
 
-- **Project Rules (`AGENTS.md`):** Aturan Next.js 16, standar brand Kreiya, larangan aset AI, konvensi desain `DESIGN.md`, serta aturan keamanan escrow dan validasi Zod.
+- **Project Rules (`AGENTS.md`):** Aturan Next.js 16, standar brand Kreiya, larangan aset AI, spesifikasi Liquid Glass + Nusantara di `DESIGN.md`, serta aturan keamanan Midtrans escrow, pemisahan ledger pajak, dan validasi Zod.
 - **Lifecycle Hooks (`.agents/hooks.json`):**
   - `SessionStart`: menyuntikkan pengingat konteks proyek Kreiya di awal sesi.
   - `PreToolUse`: memblokir perintah destruktif (seperti `prisma migrate reset`, `DROP TABLE`, `force push` ke `main`) dan meminta konfirmasi jika ada perubahan `.env` atau sisa kata `TARAKA` di `src/` atau `prisma/`.
 - **Workspace Skills (`.agents/skills/`):**
-  - `kreiya-escrow-ledger`: panduan *state machine* order, penguncian slot (`SELECT ... FOR UPDATE`), verifikasi webhook, dan pencatatan `ledger_entries` append-only.
+  - `kreiya-escrow-ledger`: panduan *state machine* order, penguncian slot (`SELECT ... FOR UPDATE`), verifikasi webhook Midtrans, dan pemisahan `ledger_entries` pass-through vs revenue.
   - `kreiya-proof-and-license`: alur upload dual-bucket Cloudflare R2 (`sharp` WebP + watermark, TTL 30 hari UU PDP, `X-Robots-Tag: noai, noimageai`) dan sertifikat PDF lisensi dengan hash `SHA-256`.
   - `kreiya-sprint-verify`: checklist verifikasi akhir sprint (`typecheck`, `build`, bebas nama TARAKA, bebas aset AI, validasi Zod, dan audit aksesibilitas).
-- **Skill Terpasang yang Dimanfaatkan:**
-  - `antislop`, `antislop-ui`, `antislop-human`, `antislop-layoutmobile`, `antislop-copywriting` untuk menjaga kualitas UI, kontras WCAG AA, tata letak mobile, dan copywriting tanpa AI-slop.
+- **Skill & Plugin Terpasang:**
+  - `antislop`, `antislop-ui`, `antislop-human`, `antislop-layoutmobile`, `antislop-copywriting` untuk menjaga kualitas UI Liquid Glass tanpa slop, kontras WCAG AA, tata letak mobile, dan copywriting.
   - `chrome-devtools` (`a11y-debugging`, `debug-optimize-lcp`, `cookie-debugging`) untuk debugging browser, performa LCP, dan aksesibilitas.
+  - **Supabase** & **Cloudflare** plugin sudah terpasang untuk Postgres/Auth/Realtime dan R2/DNS/CDN.
   - **Vercel** (`vercel-plugin`): sudah terpasang dalam status nonaktif; aktifkan di Plugins Manager saat mulai setup deploy.
-- **Rekomendasi Plugin Tambahan dari Marketplace:**
-  - **Supabase** (`antigravity-plugins-partners/plugin/supabase`) untuk manajemen database PostgreSQL, Auth, Realtime, dan praktik terbaik Postgres.
-  - **Cloudflare** (`antigravity-plugins-partners/plugin/cloudflare`) untuk manajemen R2, DNS, dan konfigurasi CDN.
 
 ---
 
 ## Prioritas Jika Waktu Mepet
 
-1. **Wajib:** auth, layanan dan slot, order dan milestone, pembayaran escrow, watermark
+1. **Wajib:** auth, layanan dan slot, order dan milestone, pembayaran escrow Midtrans (Hybrid Margin-First + MDR pass-through), watermark
 2. **Penting:** PDF lisensi, chat, panel kurator, cron auto-approve
-3. **Bisa ditunda:** payout otomatis, portal B2B, notifikasi WhatsApp, PWA
+3. **Bisa ditunda:** payout otomatis Midtrans Iris, paket Kreator Pro, portal B2B, notifikasi WhatsApp, PWA
 
 ## Ditunda ke Fase 2
 
-- Backend terpisah (NestJS) dan Redis
+- Paket langganan **Kreator Pro** (featured slot, custom domain, priority curator)
+- Backend terpisah (NestJS) & Redis jika skala menuntut
 - API deteksi AI otomatis (Hive / Sightengine)
 - Parser metadata layer `.PSD` / `.CLIP` / `.SAI` / `.PROCREATE` (di MVP bukti proses diperiksa manual oleh kurator)
-- Skema royalti berkelanjutan
-- Toko aset digital
-- Portal B2B penuh dengan faktur pajak
+- Skema royalti berkelanjutan & toko aset digital
+- Portal B2B penuh dengan faktur pajak otomatis (ketika mendekati/masuk status PKP)
 
 ## Perkiraan Biaya Operasional
 
@@ -225,4 +224,4 @@ Proyek ini dilengkapi *agent harness* lokal agar setiap sesi pengembangan konsis
 | Domain `.id` | ≈ Rp20 rb (dibagi per bulan) |
 | **Total** | **± Rp0 – Rp500 rb** |
 
-*Biaya transaksi payment gateway (MDR QRIS ±0,7%, VA per transaksi) dibebankan per order.*
+*Biaya transaksi Midtrans (MDR QRIS ±0,7%, VA ±Rp4.000) diteruskan ke pembeli saat checkout (`PG_MDR_PASSTHROUGH`) sehingga tidak memotong margin bersih platform.*

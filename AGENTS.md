@@ -10,14 +10,19 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Kreiya Project Rules
 
-1. **Brand & Bahasa**: Nama resmi platform adalah **Kreiya** (jangan gunakan nama lama `TARAKA` di kode, UI, maupun dokumen aktif). Bahasa UI utama: **Bahasa Indonesia**. Tiga pilar identitas: *Progressive • Equality • Traditional*.
+1. **Brand, Orientasi & Bahasa**: Nama resmi platform adalah **Kreiya** — marketplace komersial (*for-profit*) komisi seni *human-made* Indonesia (jangan gunakan nama lama `TARAKA` maupun framing akademik PKM-K di kode, UI, atau dokumen aktif). Bahasa UI utama: **Bahasa Indonesia**. Tiga pilar identitas: *Progressive • Equality • Traditional*. Acuan keputusan arsitektur: [docs/adr-001-tahap-0.md](docs/adr-001-tahap-0.md).
 2. **Larangan Aset AI (*Human-Made Integrity*)**: Dilarang membuat, menaruh, atau menghasilkan gambar via Generative AI (termasuk `image-generator` / Nano Banana) untuk karya seni, avatar kreator, atau portofolio. Gunakan monogram inisial, SVG *wireframe* proses, atau *placeholder* jujur sesuai [DESIGN.md](DESIGN.md) (generator gambar hanya boleh untuk diagram teknis internal).
-3. **Sistem Desain & Aksesibilitas**: Patuhi token warna dan tipografi di [DESIGN.md](DESIGN.md) (tema *Lontar* & *Malam*, aksen *Soga* & *Tarum*, kontras WCAG AA, `MOTION 1`). Muat skill `antislop`, `antislop-ui`, dan `antislop-human` sebelum membangun atau mengubah UI.
-4. **Arsitektur & Keamanan Transaksi**:
-   - Letakkan logika bisnis di `src/lib/services/` (gunakan [implementation.md](implementation.md) dan [roadmapKreiya.md](roadmapKreiya.md) sebagai acuan).
-   - Validasi seluruh input Server Action dan API route dengan **Zod**.
-   - Saldo kreator dan status escrow wajib dihitung dari `ledger_entries` (*append-only*); jangan mutasi kolom saldo secara langsung.
+3. **Sistem Desain Liquid Glass + Nusantara & Aksesibilitas**:
+   - Patuhi [DESIGN.md](DESIGN.md): **Tailwind CSS v4 + Radix Primitives / shadcn kustom** dengan Dual Theme (*Lontar* Light & *Malam* Dark + toggle) dan aksen *Soga* & *Tarum*.
+   - Terapkan **Apple Liquid Glass** (`src/components/glass/`) **hanya pada Navigation & Floating Control Layer** (maksimal 1–2 lapisan kaca per viewport, **dilarang keras glass-on-glass**, wajib fallback solid pada `prefers-reduced-transparency: reduce` & `prefers-contrast: more`).
+   - Pertahankan seluruh **Content Layer** (`src/components/ui/`: kartu komisi, profil, workspace, kontrak, ledger, chat) pada permukaan **solid** dengan kontras WCAG AA (`>= 4.5:1` teks, `>= 3:1` non-teks) dan `MOTION 1`.
+   - Muat skill `antislop`, `antislop-ui`, dan `antislop-human` sebelum membangun atau mengubah UI.
+4. **Arsitektur Modular Monolith & Keamanan Finansial**:
+   - Gunakan struktur Route Groups (`src/app/(marketing)`, `(auth)`, `(marketplace)`, `(studio)`, `(curator)`, `api/webhooks/midtrans`) dan `src/proxy.ts` (konvensi Next.js 16).
+   - Letakkan seluruh logika bisnis di `src/lib/services/` dan validasi semua input Server Action serta API route dengan **Zod** di `src/lib/validators/`.
+   - Payment gateway standar adalah **Midtrans** dengan model monetisasi **Hybrid Margin-First** (5% kreator + 3% min. Rp3.000 pembeli + MDR pass-through).
+   - Saldo kreator, kewajiban escrow, dan omzet pajak wajib dihitung dari `ledger_entries` (*append-only*), memisahkan akun *pass-through* (`ESCROW_HOLD`, `CREATOR_RELEASE`, `REFUND`, `PG_MDR_PASSTHROUGH`, `PAYOUT`) dari akun *platform revenue* (`CREATOR_PLATFORM_FEE`, `BUYER_SERVICE_FEE`, `PRO_SUBSCRIPTION`, `B2B_MARGIN`); jangan mutasi kolom saldo secara langsung.
    - Kunci slot komisi menggunakan `SELECT ... FOR UPDATE` dalam transaksi database.
-   - Endpoint webhook pembayaran (Midtrans / Xendit) wajib memverifikasi *signature* dan bersifat idempoten.
+   - Endpoint webhook Midtrans (`/api/webhooks/midtrans`) wajib memverifikasi *SHA-512 signature* dan bersifat idempoten.
    - Set header `X-Robots-Tag: noai, noimageai` untuk aset karya/portofolio, serta terapkan TTL 30 hari pada file bukti proses di bucket private R2 sesuai UU PDP No. 27 Tahun 2022.
 5. **Verifikasi Wajib**: Jalankan `npm run typecheck` setiap selesai mengubah kode TypeScript, dan jalankan `npm run build` sebelum menutup setiap sprint.

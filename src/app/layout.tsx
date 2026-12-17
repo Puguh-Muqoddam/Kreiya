@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Kreiya: Marketplace Komisi Seni Human-Made & Lisensi HKI Indonesia",
   description:
-    "Ekosistem komisi karya seni digital dan tradisional buatan tangan manusia (100% Human-Made) dengan Proof of Process, Milestone Escrow, dan Lisensi UU Hak Cipta No. 28/2014.",
+    "Platform komisi karya seni digital dan tradisional buatan tangan manusia (100% Human-Made) dengan Proof of Process, Milestone Escrow Midtrans, dan kontrak lisensi UU Hak Cipta No. 28/2014.",
 };
 
 export const viewport: Viewport = {
