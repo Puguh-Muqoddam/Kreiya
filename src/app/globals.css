@@ -1,0 +1,758 @@
+/* ==========================================================================
+   KREIYA DESIGN SYSTEM (Lontar Studio Paper & Malam Drawing Board)
+   Governed by DESIGN.md, antislop (R-01..R-40), and modern-web-guidance
+   ========================================================================== */
+
+:root {
+  /* Light mode raw tokens (Lontar Studio Paper) - WCAG AA verified via contrast-check.py */
+  --bg-canvas-light: #FAF6F0;
+  --bg-surface-light: #F2ECE1;
+  --bg-subtle-light: #E6DEC8;
+  --text-primary-light: #181614;
+  --text-secondary-light: #4A433B;
+  --border-strong-light: #665D52;
+  --accent-soga-light: #9E2A2B;
+  --accent-soga-ink-light: #FFFFFF;
+  --core-tarum-light: #1B3B4B;
+  --core-tarum-ink-light: #FFFFFF;
+  --state-verified-light: #1E5631;
+  --state-verified-bg-light: #E4F2E8;
+  --state-error-light: #B02A2A;
+  --state-error-bg-light: #FCE8E6;
+
+  /* Dark mode raw tokens (Malam Drawing Board) - WCAG AA verified via contrast-check.py */
+  --bg-canvas-dark: #121316;
+  --bg-surface-dark: #1B1D22;
+  --bg-subtle-dark: #252830;
+  --text-primary-dark: #F4EFE6;
+  --text-secondary-dark: #C4B9A8;
+  --border-strong-dark: #8E94A0;
+  --accent-soga-dark: #E87A61;
+  --accent-soga-ink-dark: #121316;
+  --core-tarum-dark: #7CC6FE;
+  --core-tarum-ink-dark: #121316;
+  --state-verified-dark: #7FE09B;
+  --state-verified-bg-dark: #162C1E;
+  --state-error-dark: #FF8A8A;
+  --state-error-bg-dark: #36191B;
+
+  /* Default fallback assignment (Light) */
+  --bg-canvas: var(--bg-canvas-light);
+  --bg-surface: var(--bg-surface-light);
+  --bg-subtle: var(--bg-subtle-light);
+  --text-primary: var(--text-primary-light);
+  --text-secondary: var(--text-secondary-light);
+  --border-strong: var(--border-strong-light);
+  --accent-soga: var(--accent-soga-light);
+  --accent-soga-ink: var(--accent-soga-ink-light);
+  --core-tarum: var(--core-tarum-light);
+  --core-tarum-ink: var(--core-tarum-ink-light);
+  --state-verified: var(--state-verified-light);
+  --state-verified-bg: var(--state-verified-bg-light);
+  --state-error: var(--state-error-light);
+  --state-error-bg: var(--state-error-bg-light);
+
+  /* Typography tokens (R-06: chosen for editorial print-studio & Indonesian legibility) */
+  --font-serif: "Fraunces", "Georgia", "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "Consolas", "Courier New", monospace;
+
+  /* Deliberate border radius scale (R-11: structured ledger corners, never pill-everything) */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  /* MANDATORY (dark-mode & dark-mode-toggle guides): viewport-wide color-scheme with meta sync */
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+    --bg-canvas: var(--bg-canvas-dark);
+    --bg-surface: var(--bg-surface-dark);
+    --bg-subtle: var(--bg-subtle-dark);
+    --text-primary: var(--text-primary-dark);
+    --text-secondary: var(--text-secondary-dark);
+    --border-strong: var(--border-strong-dark);
+    --accent-soga: var(--accent-soga-dark);
+    --accent-soga-ink: var(--accent-soga-ink-dark);
+    --core-tarum: var(--core-tarum-dark);
+    --core-tarum-ink: var(--core-tarum-ink-dark);
+    --state-verified: var(--state-verified-dark);
+    --state-verified-bg: var(--state-verified-bg-dark);
+    --state-error: var(--state-error-dark);
+    --state-error-bg: var(--state-error-bg-dark);
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+    --bg-canvas: var(--bg-canvas-light);
+    --bg-surface: var(--bg-surface-light);
+    --bg-subtle: var(--bg-subtle-light);
+    --text-primary: var(--text-primary-light);
+    --text-secondary: var(--text-secondary-light);
+    --border-strong: var(--border-strong-light);
+    --accent-soga: var(--accent-soga-light);
+    --accent-soga-ink: var(--accent-soga-ink-light);
+    --core-tarum: var(--core-tarum-light);
+    --core-tarum-ink: var(--core-tarum-ink-light);
+    --state-verified: var(--state-verified-light);
+    --state-verified-bg: var(--state-verified-bg-light);
+    --state-error: var(--state-error-light);
+    --state-error-bg: var(--state-error-bg-light);
+  }
+
+  /* Fallback for browsers without light-dark() support when following system preference */
+  @media (prefers-color-scheme: dark) {
+    &:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+      --bg-canvas: var(--bg-canvas-dark);
+      --bg-surface: var(--bg-surface-dark);
+      --bg-subtle: var(--bg-subtle-dark);
+      --text-primary: var(--text-primary-dark);
+      --text-secondary: var(--text-secondary-dark);
+      --border-strong: var(--border-strong-dark);
+      --accent-soga: var(--accent-soga-dark);
+      --accent-soga-ink: var(--accent-soga-ink-dark);
+      --core-tarum: var(--core-tarum-dark);
+      --core-tarum-ink: var(--core-tarum-ink-dark);
+      --state-verified: var(--state-verified-dark);
+      --state-verified-bg: var(--state-verified-bg-dark);
+      --state-error: var(--state-error-dark);
+      --state-error-bg: var(--state-error-bg-dark);
+    }
+  }
+
+  /* Modern CSS light-dark() automatic resolution */
+  @supports (color: light-dark(white, black)) {
+    --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
+    --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+    --bg-subtle: light-dark(var(--bg-subtle-light), var(--bg-subtle-dark));
+    --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+    --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --accent-soga: light-dark(var(--accent-soga-light), var(--accent-soga-dark));
+    --accent-soga-ink: light-dark(var(--accent-soga-ink-light), var(--accent-soga-ink-dark));
+    --core-tarum: light-dark(var(--core-tarum-light), var(--core-tarum-dark));
+    --core-tarum-ink: light-dark(var(--core-tarum-ink-light), var(--core-tarum-ink-dark));
+    --state-verified: light-dark(var(--state-verified-light), var(--state-verified-dark));
+    --state-verified-bg: light-dark(var(--state-verified-bg-light), var(--state-verified-bg-dark));
+    --state-error: light-dark(var(--state-error-light), var(--state-error-dark));
+    --state-error-bg: light-dark(var(--state-error-bg-light), var(--state-error-bg-dark));
+  }
+
+  accent-color: var(--accent-soga);
+  scrollbar-color: var(--border-strong) var(--bg-surface);
+  scroll-padding-top: 5rem;
+}
+
+/* Legacy scrollbar fallback for older WebKit browsers (dark-mode guide) */
+@supports not (scrollbar-color: auto) {
+  :root {
+    scrollbar-width: auto;
+  }
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--bg-surface);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+/* R-39: Base layer pointer affordance for all enabled interactive controls */
+a[href],
+button:not(:disabled),
+summary,
+select:not(:disabled),
+label[for],
+input[type="radio"]:not(:disabled),
+input[type="checkbox"]:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="tab"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+/* R-32 & R-34: High-contrast visible focus indicator across all themes */
+:focus-visible {
+  outline: 3px solid var(--core-tarum);
+  outline-offset: 2px;
+}
+
+/* Skip link for keyboard navigation (R-32) */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  inset-inline-start: 1rem;
+  z-index: 1000;
+  background-color: var(--core-tarum);
+  color: var(--core-tarum-ink);
+  padding: 0.75rem 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.skip-link:focus-visible {
+  top: 0.75rem;
+}
+
+/* Visually hidden utility (validate-input-after-interaction guide) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Native modal dialog rules (dialog & light-dismiss-a-dialog guides) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(18, 19, 22, 0.72);
+}
+
+dialog.kreiya-dialog {
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  padding: 0;
+  max-width: min(680px, calc(100vw - 2rem));
+  width: 100%;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+dialog.kreiya-dialog[open] {
+  display: block;
+}
+
+.dialog-inner {
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+/* Layout Containers & Responsive Spacing (R-03, antislop-layoutmobile) */
+.container {
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+
+/* Identity Motif: Notary Double-Rule Ledger Frame */
+.ledger-frame {
+  background-color: var(--bg-surface);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  position: relative;
+}
+
+.ledger-seal-inner {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+/* Header & Navigation */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background-color: var(--bg-canvas);
+  border-block-end: 2px solid var(--border-strong);
+}
+
+.header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 4.25rem;
+  padding-block: 0.4rem;
+}
+
+.header-badge-cta {
+  display: none !important;
+}
+
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  text-decoration: none;
+  color: var(--text-primary);
+  min-height: 44px;
+}
+
+.brand-mark-placeholder {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.5rem;
+  border: 2px solid var(--accent-soga);
+  color: var(--accent-soga);
+  border-radius: var(--radius-xs);
+  letter-spacing: 0.04em;
+}
+
+.brand-wordmark {
+  font-family: var(--font-serif);
+  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.desktop-nav {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  color: var(--text-primary);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+}
+
+.nav-link:hover {
+  background-color: var(--bg-surface);
+  border-color: var(--border-strong);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.nav-link:active {
+  background-color: var(--bg-subtle);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mobile-menu-panel {
+  border-block-start: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  padding: 1rem;
+}
+
+.mobile-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Buttons (R-03: >= 44x44px tap target, R-39: distinct hover/active/disabled states) */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.625rem 1.25rem;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  transition: transform 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+.btn:hover:not(:disabled) {
+  background-color: var(--bg-subtle);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Primary Focal Accent Button (Soga Terracotta) */
+.btn-primary {
+  background-color: var(--accent-soga);
+  color: var(--accent-soga-ink);
+  border-color: var(--accent-soga);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--core-tarum);
+  color: var(--core-tarum-ink);
+  border-color: var(--core-tarum);
+}
+
+.btn-tarum {
+  background-color: var(--core-tarum);
+  color: var(--core-tarum-ink);
+  border-color: var(--core-tarum);
+}
+
+.btn-tarum:hover:not(:disabled) {
+  background-color: var(--accent-soga);
+  color: var(--accent-soga-ink);
+  border-color: var(--accent-soga);
+}
+
+/* Typography Scale (Fluid via clamp() - R-03 & antislop-layoutmobile) */
+.hero-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.85rem, 4vw, 3.1rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-block: 0 1rem;
+}
+
+.section-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  line-height: 1.2;
+  margin-block: 0 0.75rem;
+}
+
+.section-lead {
+  color: var(--text-secondary);
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+  max-width: 68ch;
+  margin-block: 0 1.5rem;
+}
+
+.mono-code {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  background-color: var(--bg-subtle);
+  padding: 0.15rem 0.45rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  word-break: break-all;
+}
+
+/* Section Rhythm Variations (RHYTHM 3: varied compositions across sections) */
+.section-hero {
+  padding-block: clamp(2rem, 5vw, 4.5rem);
+  border-block-end: 2px solid var(--border-strong);
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(1.5rem, 4vw, 3rem);
+  align-items: start;
+}
+
+.section-catalog {
+  padding-block: clamp(2.5rem, 6vw, 5rem);
+  border-block-end: 2px solid var(--border-strong);
+}
+
+.section-license {
+  padding-block: clamp(2.5rem, 6vw, 5rem);
+  background-color: var(--bg-surface);
+  border-block-end: 2px solid var(--border-strong);
+}
+
+.license-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(1.5rem, 3.5vw, 2.5rem);
+  align-items: start;
+}
+
+.section-escrow {
+  padding-block: clamp(2.5rem, 6vw, 5rem);
+  border-block-end: 2px solid var(--border-strong);
+}
+
+.section-economics {
+  padding-block: clamp(2.5rem, 5vw, 4.5rem);
+  background-color: var(--bg-surface);
+  border-block-end: 2px solid var(--border-strong);
+}
+
+/* Catalog Grid: 3-state responsive reflow (Mobile 1 col -> Tablet 2 col -> Desktop asymmetric/2 col) */
+.catalog-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+.slot-card {
+  background-color: var(--bg-surface);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: clamp(1.125rem, 2.5vw, 1.625rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.slot-card-featured {
+  border-width: 3px;
+  border-color: var(--core-tarum);
+  background-color: var(--bg-canvas);
+}
+
+/* Status Stamps (R-09: real functional status, never decorative AI pills) */
+.status-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-xs);
+  border: 2px solid var(--border-strong);
+}
+
+.status-stamp-verified {
+  background-color: var(--state-verified-bg);
+  color: var(--state-verified);
+  border-color: var(--state-verified);
+}
+
+.status-stamp-waitlist {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+/* Forms & Validation (forms & validate-input-after-interaction guides) */
+.form-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin-block-end: 1.35rem;
+}
+
+.field-label {
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-block-end: 0.2rem;
+}
+
+.field-hint {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  margin-block-end: 0.4rem;
+}
+
+.form-input,
+.form-select,
+.form-textarea {
+  font: inherit;
+  font-size: max(1rem, 1em);
+  padding: 0.75rem;
+  min-height: 48px;
+  width: 100%;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+@media (pointer: coarse) {
+  .form-input,
+  .form-select,
+  .form-textarea,
+  .btn {
+    min-height: 52px;
+  }
+}
+
+.error-msg {
+  display: none;
+  color: var(--state-error);
+  background-color: var(--state-error-bg);
+  border: 1px solid var(--state-error);
+  border-radius: var(--radius-xs);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-block-start: 0.4rem;
+}
+
+/* Show error styles only after interaction (:user-invalid or fallback) */
+:is(.form-input, .form-select, .form-textarea):is(:user-invalid, .user-invalid-fallback) {
+  border-color: var(--state-error);
+  background-color: var(--state-error-bg);
+}
+
+:is(.form-input, .form-select, .form-textarea):is(:user-invalid, .user-invalid-fallback) + .error-msg {
+  display: block;
+}
+
+:is(.form-input, .form-select, .form-textarea):is(:user-valid, .user-valid-fallback) {
+  border-color: var(--state-verified);
+}
+
+.fieldset-box {
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+  margin: 0 0 1.25rem 0;
+  background-color: var(--bg-canvas);
+}
+
+.fieldset-legend {
+  font-weight: 700;
+  padding-inline: 0.5rem;
+  color: var(--text-primary);
+}
+
+.radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.radio-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  min-height: 48px;
+}
+
+.radio-option:has(input:checked) {
+  border-color: var(--accent-soga);
+  background-color: var(--bg-canvas);
+  box-shadow: inset 4px 0 0 var(--accent-soga);
+}
+
+.radio-option input[type="radio"],
+.checkbox-option input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-block-start: 0.2rem;
+  flex-shrink: 0;
+}
+
+/* Responsive Data Table Container (R-03: no horizontal page overflow) */
+.table-scroll-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-canvas);
+}
+
+.kreiya-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 680px;
+  text-align: left;
+}
+
+.kreiya-table th,
+.kreiya-table td {
+  padding: 0.85rem 1rem;
+  border-block-end: 1px solid var(--border-strong);
+}
+
+.kreiya-table th {
+  background-color: var(--bg-subtle);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* Tablet state (640px+) - antislop-layoutmobile three-state reflow */
+@media (min-width: 640px) {
+  .catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .slot-card-featured {
+    grid-column: span 2;
+  }
+}
+
+/* Desktop state (1024px+) */
+@media (min-width: 1024px) {
+  .desktop-nav {
+    display: flex;
+  }
+  .header-badge-cta {
+    display: inline-flex !important;
+  }
+  .mobile-menu-btn {
+    display: none;
+  }
+  .mobile-menu-panel {
+    display: none !important;
+  }
+  .hero-grid {
+    grid-template-columns: 1.1fr 0.9fr;
+  }
+  .license-split {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Respect reduced motion preference (R-39) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
