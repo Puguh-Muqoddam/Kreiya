@@ -1,6 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { MilestoneStatus, OrderStatus } from "@prisma/client";
 import { sendOrderLifecycleEmail } from "@/lib/notifications/email";
+import {
+  checkRateLimit,
+  getClientIdentifier,
+  rateLimitExceededResponse,
+} from "@/lib/security/rate-limit";
 import { getAppUserByAuthId } from "@/lib/services/auth";
 import { buildMilestoneReleaseEntries } from "@/lib/services/ledger";
 import {
@@ -16,6 +21,15 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const ip = getClientIdentifier(request);
+  const limit = checkRateLimit(`order-milestones:${ip}`, {
+    limit: 25,
+    windowMs: 60_000,
+  });
+  if (!limit.allowed) {
+    return rateLimitExceededResponse(limit);
+  }
+
   const { id: routeOrderId } = await context.params;
 
   let rawBody: unknown;

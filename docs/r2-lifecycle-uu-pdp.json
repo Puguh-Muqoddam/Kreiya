@@ -1,0 +1,14 @@
+{
+  "Rules": [
+    {
+      "ID": "kreiya-uu-pdp-proof-of-process-ttl-30d",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "proof-of-process/"
+      },
+      "Expiration": {
+        "Days": 30
+      }
+    }
+  ]
+}

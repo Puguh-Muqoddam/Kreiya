@@ -1,6 +1,11 @@
 import crypto from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import {
+  checkRateLimit,
+  getClientIdentifier,
+  rateLimitExceededResponse,
+} from "@/lib/security/rate-limit";
 import { getAppUserByAuthId } from "@/lib/services/auth";
 import { isR2Configured, uploadProofBufferToR2 } from "@/lib/storage/r2";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -40,6 +45,15 @@ function extractExtension(filename: string): string {
 }
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIdentifier(request);
+  const limit = checkRateLimit(`proof-upload:${ip}`, {
+    limit: 12,
+    windowMs: 60_000,
+  });
+  if (!limit.allowed) {
+    return rateLimitExceededResponse(limit);
+  }
+
   let formData: FormData;
   try {
     formData = await request.formData();

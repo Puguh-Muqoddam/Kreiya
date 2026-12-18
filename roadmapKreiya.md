@@ -152,12 +152,12 @@ Cabang: DISPUTED, CANCELLED (refund untuk porsi yang belum dikerjakan)
 **Demo:** satu order berjalan penuh dari awal sampai `COMPLETED`.
 
 ### Minggu 8: Lisensi PDF, Kurator & Finishing
-- [ ] Generate PDF sertifikat lisensi yang berisi hash SHA-256 karya final
-- [ ] Panel kurator: antrean verifikasi badge, laporan indikasi AI, dan sengketa
-- [ ] Cron: auto-approve milestone setelah 7 hari dan penanda order telat
-- [ ] Penarikan dana (manual oleh admin dulu, Midtrans Iris menyusul)
-- [ ] Hardening: rate limit, validasi Zod, RLS Supabase, header `X-Robots-Tag: noai, noimageai`, lifecycle rule R2 (TTL 30 hari)
-- [ ] Review keamanan, audit kontras Dual Theme (termasuk *Reduce Transparency*), dan audit aksesibilitas menyeluruh sebelum rilis
+- [x] Generate PDF sertifikat lisensi yang berisi hash SHA-256 karya final (`src/lib/license/pdf.ts`, `src/lib/services/license.ts`, `/api/orders/[id]/license/pdf`, tombol unduh di `OrderWorkspaceView.tsx`)
+- [x] Panel kurator: antrean verifikasi badge, laporan indikasi AI, dan sengketa (`/curator`, `CuratorWorkbench.tsx`, `src/lib/services/curator.ts`, `/api/curator/actions`)
+- [x] Cron: auto-approve milestone setelah 7 hari dan penanda order telat (`src/lib/services/cron.ts`, `/api/cron/orders`, `vercel.json`)
+- [x] Penarikan dana (manual oleh admin dulu, Midtrans Iris menyusul) (`RECORD_PAYOUT` append-only `PAYOUT DEBIT` dengan kunci `FOR UPDATE` di `src/lib/services/curator.ts`)
+- [x] Hardening: rate limit (`src/lib/security/rate-limit.ts`), validasi Zod, skrip RLS Supabase (`docs/supabase-rls-policies.sql`), header `X-Robots-Tag: noai, noimageai`, lifecycle rule R2 30 hari (`docs/r2-lifecycle-uu-pdp.json`)
+- [x] Review keamanan, audit kontras Dual Theme (termasuk *Reduce Transparency*), dan audit aksesibilitas menyeluruh sebelum rilis (`verify-minggu8.ts`, `typecheck`, `lint`, `next build --webpack`, nol aset AI & nol sisa `TARAKA`)
 
 **Model:** B untuk PDF, panel kurator, dan cron, A untuk review keamanan akhir.
 **Demo:** **MVP rilis di domain resmi.**

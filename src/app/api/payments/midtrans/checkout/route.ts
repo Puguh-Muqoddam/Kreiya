@@ -7,6 +7,11 @@ import {
   createMidtransSnapTransaction,
 } from "@/lib/payment/midtrans";
 import {
+  checkRateLimit,
+  getClientIdentifier,
+  rateLimitExceededResponse,
+} from "@/lib/security/rate-limit";
+import {
   buildEscrowFundingEntries,
   getOrderInvoiceSummary,
 } from "@/lib/services/ledger";
@@ -22,6 +27,15 @@ import { createCheckoutSchema } from "@/lib/validators/payment";
  *   payload Snap siap-pakai + pratinjau webhook SHA-512 simulasi lokal.
  */
 export async function POST(request: NextRequest) {
+  const ip = getClientIdentifier(request);
+  const limit = checkRateLimit(`midtrans-checkout:${ip}`, {
+    limit: 15,
+    windowMs: 60_000,
+  });
+  if (!limit.allowed) {
+    return rateLimitExceededResponse(limit);
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -45,6 +59,16 @@ export async function POST(request: NextRequest) {
 
   const supabase = await createSupabaseServerClient();
   const isDbLive = Boolean(process.env.DATABASE_URL);
+
+  if (isDbLive && !supabase) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "Supabase Auth wajib dikonfigurasi untuk checkout pada database live.",
+      },
+      { status: 401 }
+    );
+  }
 
   // Bila DB dan Supabase Auth aktif, tegakkan kepemilikan order oleh pembeli
   if (isDbLive && supabase) {

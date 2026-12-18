@@ -1160,7 +1160,7 @@ export function OrderWorkspaceView({
             </h2>
             <p className="mt-1 mb-0 text-xs text-ink-muted">
               {orderStatus === "COMPLETED"
-                ? "Seluruh milestone selesai. Order siap menerbitkan PDF Sertifikat Lisensi dengan hash SHA-256 pada Minggu 8."
+                ? "Seluruh milestone selesai. Unduh PDF Sertifikat Lisensi resmi berisi klausul hak moral UU HC No. 28/2014 dan sidik jari SHA-256."
                 : "Kontrak PDF + sidik jari SHA-256 otomatis terbuka setelah Milestone 3 dan bukti proses disetujui."}
             </p>
             <div className="kreiya-glass-well mt-3 rounded-xl p-3 font-mono text-[11px] text-ink">
@@ -1172,6 +1172,18 @@ export function OrderWorkspaceView({
                   : "Menunggu unggahan final & bukti proses"}
               </div>
             </div>
+            {orderStatus === "COMPLETED" ? (
+              <div className="mt-3">
+                <a
+                  href={`/api/orders/${encodeURIComponent(initialWorkspace.invoiceNumber)}/license/pdf${proofSha256Preview ? `?sha256=${encodeURIComponent(proofSha256Preview)}` : ""}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="kreiya-glossy-soga inline-flex min-h-11 w-full items-center justify-center rounded-glass-bar px-4 text-xs font-bold text-soga-ink no-underline"
+                >
+                  Unduh Sertifikat Lisensi (PDF + SHA-256)
+                </a>
+              </div>
+            ) : null}
             {lastEmailSubject ? (
               <p className="mt-2.5 mb-0 text-[11px] text-ink-muted">
                 Notifikasi email terakhir:{" "}
