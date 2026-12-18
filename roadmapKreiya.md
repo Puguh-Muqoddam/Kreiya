@@ -132,9 +132,9 @@ Cabang: DISPUTED, CANCELLED (refund untuk porsi yang belum dikerjakan)
 **Demo:** order berjalan dari brief sampai diterima (simulasi lokal aktif penuh; persistensi & `SELECT ... FOR UPDATE` live aktif begitu Supabase terhubung).
 
 ### Minggu 6: Pembayaran Midtrans & Escrow
-- [ ] Checkout **Midtrans Snap** (QRIS / VA / e-wallet) dengan rincian *pass-through* MDR
-- [ ] Webhook `/api/webhooks/midtrans`: verifikasi *SHA-512 signature* Midtrans dan idempotensi, lalu `ledger_entries` mencatat `ESCROW_HOLD`, `BUYER_SERVICE_FEE`, dan `PG_MDR_PASSTHROUGH` secara terpisah
-- [ ] Halaman invoice dan status pembayaran
+- [x] Checkout **Midtrans Snap** (QRIS / VA / e-wallet) dengan rincian *pass-through* MDR (`src/lib/payment/midtrans.ts`, `src/lib/validators/payment.ts`, `/api/payments/midtrans/checkout`)
+- [x] Webhook `/api/webhooks/midtrans`: verifikasi *SHA-512 signature* (`timingSafeEqual`) dan idempotensi (`idempotencyKey` unik), lalu `ledger_entries` mencatat `ESCROW_HOLD`, `BUYER_SERVICE_FEE`, dan `PG_MDR_PASSTHROUGH` secara terpisah (`src/lib/services/ledger.ts`)
+- [x] Halaman invoice dan status pembayaran (`/orders/[id]/invoice`, `InvoiceCheckoutView.tsx`, dilengkapi simulator pembayaran & uji retry webhook duplikat lokal saat Supabase/Midtrans dikesampingkan)
 
 > [!CAUTION]
 > Menahan dana milik pihak lain diatur oleh Bank Indonesia, dan pemisahan omzet fee vs GMV perlu selaras dengan pembukuan pajak. Gunakan mekanisme settlement Midtrans yang sesuai dan konsultasikan struktur badan usaha (mis. PT Perorangan/CV) serta pajak PPh Final UMKM 0,5% (PP 55/2022) dengan konsultan pajak sebelum menerima uang sungguhan.

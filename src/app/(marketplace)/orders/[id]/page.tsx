@@ -54,9 +54,17 @@ export default async function OrderWorkspaceWireframePage({
               Kreator: @arasati
             </span>
           </div>
-          <span className="font-mono text-sm font-bold text-ink">
-            Dana Ditahan: IDR 450.000
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-mono text-sm font-bold text-ink">
+              Dana Ditahan: IDR 450.000
+            </span>
+            <Link
+              href={`/orders/${id}/invoice`}
+              className="kreiya-glossy-soga inline-flex min-h-11 items-center rounded-glass-bar px-4 text-xs font-bold text-soga-ink no-underline"
+            >
+              Buka Invoice &amp; Bayar Midtrans
+            </Link>
+          </div>
         </div>
       </SurfaceCard>
 

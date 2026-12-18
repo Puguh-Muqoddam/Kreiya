@@ -1,9 +1,10 @@
 # Log Progres & Handoff Kreiya (`progressGeminiapp.md`)
 
-- **Tanggal Pembaruan:** 17 Desember 2026
+- **Tanggal Pembaruan:** 18 Desember 2026
 - **Posisi Roadmap:**
   - **Bulan 1 (Minggu 1–4):** Seluruh kode & dokumentasi tuntas.
-  - **Bulan 2 — Minggu 5 (Brief & State Machine Order):** `3/3` selesai di kode — Form Brief + Wizard Lisensi Hybrid Margin-First (`/brief/[serviceId]`), `transitionOrder(orderId, event)` + penguncian slot `SELECT ... FOR UPDATE` (`src/lib/services/order.ts`), dan tab Antrean Brief Terima/Tolak di `/studio`.
+  - **Bulan 2 — Minggu 5 (Brief & State Machine Order):** `3/3` selesai di kode + hardening keamanan (IDOR, FK `changedById`, row lock `orders FOR UPDATE`).
+  - **Bulan 2 — Minggu 6 (Pembayaran Midtrans & Escrow):** `3/3` selesai di kode (dengan *graceful fallback* lokal saat Supabase & Midtrans dikesampingkan) — helper Snap + verifikasi SHA-512 (`src/lib/payment/midtrans.ts`), append-only ledger & webhook idempoten (`src/lib/services/ledger.ts`, `/api/webhooks/midtrans`, `/api/payments/midtrans/checkout`), serta halaman invoice `/orders/[id]/invoice`.
 - **Acuan Utama:** [roadmapKreiya.md](./roadmapKreiya.md) · [DESIGN.md](./DESIGN.md) · [AGENTS.md](./AGENTS.md) · [docs/adr-001-tahap-0.md](./docs/adr-001-tahap-0.md)
 
 ---
@@ -40,12 +41,13 @@ Daftar di bawah ini **belum dikerjakan** dan akan dilengkapi pemilik proyek seca
 - **Minggu 3:** Rewrite `/@:handle` → `/kreator/:handle` + header `X-Robots-Tag: noai, noimageai` di `next.config.ts`, `CreatorProfileView.tsx`, `src/lib/services/service.ts`, CRUD `/studio` (`StudioWorkbench.tsx`, `actions.ts`, `src/lib/validators/service.ts`), R2 presigned URL (`r2.ts`, `/api/storage/presign`), dan `sharp` WebP watermark (`watermark.ts`, `/api/storage/portfolio`).
 - **Minggu 4:** Katalog `/explore` dengan floating Liquid Glass filter dock + pagination + state *loading/empty/error* (`ExploreCatalog.tsx`, `src/lib/services/explore.ts`), halaman `/ketentuan`, draf legal `docs/legal/ketentuan-dan-lisensi-draft.md`, serta tautan navigasi di `GlassNavBar.tsx`.
 - **Minggu 5:** Validasi Zod `src/lib/validators/order.ts`, kalkulator **Hybrid Margin-First** `src/lib/services/pricing.ts`, state machine `transitionOrder(orderId, event)` + penguncian slot atomik `SELECT ... FOR UPDATE` + `order_status_history` di `src/lib/services/order.ts`, Form Brief & Wizard Lisensi `BriefWizard.tsx` (`/brief/[serviceId]` + `actions.ts`), dan tab **Antrean Brief Masuk** (Terima/Tolak) di `StudioWorkbench.tsx` + `src/app/(studio)/studio/order-actions.ts`.
+- **Minggu 6:** Validasi Zod `src/lib/validators/payment.ts`, helper Midtrans Snap + verifikasi SHA-512 `timingSafeEqual` (`src/lib/payment/midtrans.ts`), service append-only ledger (`src/lib/services/ledger.ts`), endpoint `/api/payments/midtrans/checkout` dan `/api/webhooks/midtrans`, serta halaman invoice `/orders/[id]/invoice` (`InvoiceCheckoutView.tsx`) dengan simulator sandbox lokal & uji retry idempoten.
 
 ---
 
-## 3. Arah Lanjutan Aman untuk Antigravity (Minggu 6)
+## 3. Arah Lanjutan Aman untuk Antigravity (Minggu 7)
 
-Tanpa perlu koneksi akun live terlebih dahulu, pekerjaan kode berikutnya adalah **Minggu 6: Pembayaran Midtrans & Escrow**:
-1. Bangun helper Midtrans Snap (`src/lib/payment/midtrans.ts`) untuk membuat transaksi Snap (QRIS / VA / e-wallet) dengan rincian *pass-through* MDR + fungsi verifikasi *SHA-512 signature*.
-2. Bangun endpoint webhook `/api/webhooks/midtrans/route.ts` dengan validasi Zod, verifikasi *SHA-512 signature*, idempotensi (`idempotencyKey` unik pada `ledger_entries`), dan pencatatan terpisah `ESCROW_HOLD`, `BUYER_SERVICE_FEE`, serta `PG_MDR_PASSTHROUGH` diikuti `transitionOrder(orderId, "MARK_FUNDED")`.
-3. Bangun halaman invoice & status pembayaran (`/orders/[id]/invoice` atau panel pembayaran di `/orders/[id]`).
+Tanpa perlu koneksi akun live Supabase/R2/Resend terlebih dahulu (pertahankan *graceful fallback* lokal), pekerjaan kode berikutnya adalah **Minggu 7: Workspace Milestone & Chat**:
+1. Upgrade `/orders/[id]` menjadi workspace interaktif penuh (`OrderWorkspaceView.tsx`): timeline 3 milestone (Sketsa ber-watermark, Lineart & Warna, Final + Proof of Process), unggah pratinjau milestone ber-watermark, unggah bukti proses ke bucket privat R2 (`proofExpiresAt` +30 hari UU PDP), serta tombol **Setujui Milestone** / **Minta Revisi** (mematuhi kuota `maxRevisions`).
+2. Tambahkan pencatatan ledger per milestone di `src/lib/services/ledger.ts` (`CREATOR_RELEASE` per persentase milestone + `CREATOR_PLATFORM_FEE` 5% secara atomik & idempoten), termasuk transisi otomatis ke `IN_PROGRESS` dan `COMPLETED` saat Milestone 3 disetujui, dengan saldo kreator selalu dihitung dari `ledger_entries`.
+3. Bangun modul chat order realtime (`src/lib/services/chat.ts`, `OrderChatPanel.tsx`) terhubung ke Supabase Realtime saat env tersedia + fallback state lokal, beserta helper notifikasi email Resend (`src/lib/notifications/email.ts`) dengan fallback log lokal.
