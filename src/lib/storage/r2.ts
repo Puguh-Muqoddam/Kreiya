@@ -173,3 +173,59 @@ export async function uploadProtectedBufferToR2(params: {
         : null,
   };
 }
+
+/**
+ * Mengunggah file bukti proses (Proof of Process: .psd, .clip, .sai, .procreate, .mp4, atau gambar WIP)
+ * ke bucket privat R2 dengan metadata retensi TTL 30 hari sesuai UU PDP No. 27 Tahun 2022.
+ */
+export async function uploadProofBufferToR2(params: {
+  orderInvoice: string;
+  ownerHandle: string;
+  originalFilename: string;
+  buffer: Buffer;
+  contentType: string;
+  retentionDays?: number;
+}) {
+  const cfg = getR2Config();
+  const safeInvoice = sanitizeKeySegment(params.orderInvoice || "order");
+  const safeHandle = sanitizeKeySegment(params.ownerHandle || "kreator");
+  const safeFile = sanitizeKeySegment(params.originalFilename || "proof.png");
+  const objectKey = `proof-of-process/${safeInvoice}/${safeHandle}/${Date.now()}-${safeFile}`;
+
+  const days = params.retentionDays ?? 30;
+  const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+
+  if (!cfg) {
+    return {
+      ok: false as const,
+      configured: false as const,
+      bucket: "kreiya-private-proof",
+      objectKey,
+      expiresAt,
+    };
+  }
+
+  const client = createR2Client(cfg);
+  await client.send(
+    new PutObjectCommand({
+      Bucket: cfg.privateBucket,
+      Key: objectKey,
+      Body: params.buffer,
+      ContentType: params.contentType || "application/octet-stream",
+      CacheControl: "private, no-store",
+      Metadata: {
+        "x-robots-tag": "noai, noimageai",
+        "kreiya-bucket-policy": "uu-pdp-ttl-30d",
+        "kreiya-expires-at": expiresAt.toISOString(),
+      },
+    })
+  );
+
+  return {
+    ok: true as const,
+    configured: true as const,
+    bucket: cfg.privateBucket,
+    objectKey,
+    expiresAt,
+  };
+}

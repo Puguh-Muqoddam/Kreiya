@@ -159,6 +159,109 @@ export function buildEscrowFundingEntries(params: {
   return entries;
 }
 
+export interface MilestoneReleaseSplit {
+  sequenceOrder: number;
+  releasePercentage: number;
+  grossMilestoneShare: number;
+  creatorPlatformFee: number;
+  creatorNetRelease: number;
+}
+
+/**
+ * Menghitung pembagian rilis escrow per milestone tanpa selisih pembulatan (0 Rupiah drift).
+ * Milestone terakhir selalu menerima sisa persis dari total komisi & total fee 5% kreator.
+ */
+export function computeMilestoneReleaseSchedule(params: {
+  subtotalCommission: number;
+  totalCreatorPlatformFee?: number;
+  milestones: Array<{ sequenceOrder: number; releasePercentage: number }>;
+}): MilestoneReleaseSplit[] {
+  const subtotal = Math.max(0, Math.round(params.subtotalCommission));
+  const totalFee =
+    params.totalCreatorPlatformFee !== undefined
+      ? Math.max(0, Math.round(params.totalCreatorPlatformFee))
+      : Math.round(subtotal * 0.05);
+
+  const sorted = [...params.milestones].sort(
+    (a, b) => a.sequenceOrder - b.sequenceOrder
+  );
+
+  let allocatedGross = 0;
+  let allocatedFee = 0;
+
+  return sorted.map((item, idx) => {
+    const isLast = idx === sorted.length - 1;
+    const grossShare = isLast
+      ? Math.max(0, subtotal - allocatedGross)
+      : Math.round((subtotal * item.releasePercentage) / 100);
+    const feeShare = isLast
+      ? Math.max(0, totalFee - allocatedFee)
+      : Math.round((totalFee * item.releasePercentage) / 100);
+
+    allocatedGross += grossShare;
+    allocatedFee += feeShare;
+
+    return {
+      sequenceOrder: item.sequenceOrder,
+      releasePercentage: item.releasePercentage,
+      grossMilestoneShare: grossShare,
+      creatorPlatformFee: feeShare,
+      creatorNetRelease: Math.max(0, grossShare - feeShare),
+    };
+  });
+}
+
+/**
+ * Menyusun baris append-only ledger saat satu milestone disetujui pembeli:
+ * - CREATOR_RELEASE (Pass-Through / Non-Omzet): hak bersih kreator (95% porsi milestone)
+ * - CREATOR_PLATFORM_FEE (Platform Revenue / Omzet Pajak Kreiya): potongan 5% porsi milestone
+ */
+export function buildMilestoneReleaseEntries(params: {
+  invoiceNumber: string;
+  sequenceOrder: number;
+  milestoneTitle: string;
+  subtotalCommission: number;
+  totalCreatorPlatformFee?: number;
+  milestones: Array<{ sequenceOrder: number; releasePercentage: number }>;
+}): { split: MilestoneReleaseSplit; entries: PlannedLedgerEntry[] } {
+  const schedule = computeMilestoneReleaseSchedule({
+    subtotalCommission: params.subtotalCommission,
+    totalCreatorPlatformFee: params.totalCreatorPlatformFee,
+    milestones: params.milestones,
+  });
+
+  const split = schedule.find(
+    (item) => item.sequenceOrder === params.sequenceOrder
+  ) ?? {
+    sequenceOrder: params.sequenceOrder,
+    releasePercentage: 0,
+    grossMilestoneShare: 0,
+    creatorPlatformFee: 0,
+    creatorNetRelease: 0,
+  };
+
+  const entries: PlannedLedgerEntry[] = [
+    {
+      accountType: LedgerAccountType.CREATOR_RELEASE,
+      direction: LedgerDirection.CREDIT,
+      amount: split.creatorNetRelease,
+      idempotencyKey: `milestone:release:${params.invoiceNumber}:m${params.sequenceOrder}:CREATOR_RELEASE`,
+      taxCategory: "PASS_THROUGH",
+      description: `Pencairan hak bersih kreator (${split.releasePercentage}%) untuk ${params.milestoneTitle}.`,
+    },
+    {
+      accountType: LedgerAccountType.CREATOR_PLATFORM_FEE,
+      direction: LedgerDirection.CREDIT,
+      amount: split.creatorPlatformFee,
+      idempotencyKey: `milestone:release:${params.invoiceNumber}:m${params.sequenceOrder}:CREATOR_PLATFORM_FEE`,
+      taxCategory: "PLATFORM_REVENUE",
+      description: `Potongan platform 5% (${split.releasePercentage}% porsi) untuk ${params.milestoneTitle}.`,
+    },
+  ];
+
+  return { split, entries };
+}
+
 export function isMidtransSettled(payload: MidtransWebhookPayload): boolean {
   if (payload.transaction_status === "settlement") {
     return true;
@@ -453,6 +556,7 @@ export async function getPlatformTaxableRevenueSummary() {
 
   let escrowHoldTotal = 0;
   let creatorReleaseTotal = 0;
+  let creatorPlatformFeeTotal = 0;
   let refundTotal = 0;
   let pgMdrPassThroughTotal = 0;
   let platformTaxableRevenue = 0;
@@ -462,6 +566,10 @@ export async function getPlatformTaxableRevenueSummary() {
     if (PLATFORM_REVENUE_ACCOUNTS.has(row.accountType)) {
       platformTaxableRevenue +=
         row.direction === LedgerDirection.CREDIT ? val : -val;
+      if (row.accountType === LedgerAccountType.CREATOR_PLATFORM_FEE) {
+        creatorPlatformFeeTotal +=
+          row.direction === LedgerDirection.CREDIT ? val : -val;
+      }
     } else if (row.accountType === LedgerAccountType.ESCROW_HOLD) {
       escrowHoldTotal += val;
     } else if (row.accountType === LedgerAccountType.CREATOR_RELEASE) {
@@ -481,7 +589,10 @@ export async function getPlatformTaxableRevenueSummary() {
       pgMdrPassThroughTotal,
       activeEscrowLiability: Math.max(
         0,
-        escrowHoldTotal - creatorReleaseTotal - refundTotal
+        escrowHoldTotal -
+          creatorReleaseTotal -
+          creatorPlatformFeeTotal -
+          refundTotal
       ),
     },
     platformTaxableRevenue: Math.max(0, platformTaxableRevenue),

@@ -143,10 +143,10 @@ Cabang: DISPUTED, CANCELLED (refund untuk porsi yang belum dikerjakan)
 **Demo:** bayar di sandbox Midtrans, lalu order otomatis menjadi `FUNDED`.
 
 ### Minggu 7: Workspace Milestone & Chat
-- [ ] `/orders/[id]`: timeline pada permukaan solid, upload milestone dengan watermark, tombol approve atau minta revisi
-- [ ] Upload bukti proses (tahapan sketsa, timelapse, atau file kerja) ke bucket private
-- [ ] Ledger `CREATOR_RELEASE` per milestone dan `CREATOR_PLATFORM_FEE` 5%. Saldo kreator dan laporan omzet platform selalu dihitung dari `ledger_entries`
-- [ ] Chat realtime (Supabase Realtime) dan notifikasi email
+- [x] `/orders/[id]`: timeline pada permukaan solid, upload milestone dengan watermark, tombol approve atau minta revisi (`OrderWorkspaceView.tsx`, `/api/orders/[id]/milestones`, kuota `maxRevisions`, dan penguncian anti-ghosting M1)
+- [x] Upload bukti proses (tahapan sketsa, timelapse, atau file kerja) ke bucket private (`uploadProofBufferToR2`, `/api/storage/proof`, TTL 30 hari UU PDP + checksum SHA-256)
+- [x] Ledger `CREATOR_RELEASE` per milestone dan `CREATOR_PLATFORM_FEE` 5%. Saldo kreator dan laporan omzet platform selalu dihitung dari `ledger_entries` (`computeMilestoneReleaseSchedule`, `buildMilestoneReleaseEntries`, `computeWorkspaceLedgerSummary`)
+- [x] Chat realtime (Supabase Realtime) dan notifikasi email (`OrderChatPanel.tsx`, `/api/orders/[id]/messages`, `src/lib/notifications/email.ts` via Resend + fallback lokal)
 
 **Model:** B untuk workspace order, A untuk pencatatan ledger, D untuk bug realtime.
 **Demo:** satu order berjalan penuh dari awal sampai `COMPLETED`.
