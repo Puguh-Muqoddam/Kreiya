@@ -375,12 +375,20 @@ export function CuratorWorkbench({
             </span>
           </div>
 
-          <Link
-            href="/orders/KRY-2026-001"
-            className="kreiya-glass-control inline-flex min-h-11 items-center rounded-glass-bar px-4 text-xs font-bold text-ink no-underline hover:bg-subtle/80"
-          >
-            Buka Contoh Workspace Order
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/curator/analytics"
+              className="kreiya-glossy-soga inline-flex min-h-11 items-center rounded-control px-4 text-xs font-semibold text-soga-ink no-underline"
+            >
+              Analitik &amp; Laporan Pajak CSV
+            </Link>
+            <Link
+              href="/orders/KRY-2026-001"
+              className="kreiya-glass-control inline-flex min-h-11 items-center rounded-control px-4 text-xs font-semibold text-ink no-underline hover:bg-subtle/80"
+            >
+              Contoh Workspace Order
+            </Link>
+          </div>
         </div>
 
         {/* Tab Navigasi Kurator */}

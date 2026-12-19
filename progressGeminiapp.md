@@ -4,7 +4,7 @@
 - **Posisi Roadmap:**
   - **Bulan 1 (Minggu 1–4):** Seluruh kode & dokumentasi tuntas + pembersihan UI (`unslop`) dan kesiapan build Vercel (`postinstall: prisma generate`).
   - **Bulan 2 (Minggu 5–8):** Seluruh kode inti transaksi, Midtrans escrow, workspace milestone + Proof of Process, chat realtime, PDF lisensi `SHA-256`, panel kurator, payout manual, cron 7 hari, dan hardening tuntas.
-  - **Bulan 3 — Minggu 9–10 (Showcase, Kreator Pro & Portal B2B 12%):** Selesai di kode (`/showcase`, `/pro`, `/b2b`, `/api/b2b/inquiries`, serta tab antrean B2B di `/curator`). Tersisa Minggu 11 (`/curator/analytics` + CSV pajak) dan Minggu 12 (adapter Midtrans Iris & audit akhir) sebelum aktivasi live Bulan 4.
+  - **Bulan 3 — Minggu 9–11 (Showcase, Kreator Pro, Portal B2B 12% & Unit Economics/Pajak CSV):** Selesai di kode (`/showcase`, `/pro`, `/b2b`, `/curator/analytics`, `/api/curator/tax-report.csv`). Tersisa Minggu 12 (adapter payout Midtrans Iris & audit akhir website siap rilis) sebelum aktivasi live Bulan 4.
 - **Acuan Utama:** [roadmapKreiya.md](./roadmapKreiya.md) · [DESIGN.md](./DESIGN.md) · [AGENTS.md](./AGENTS.md) · [docs/adr-001-tahap-0.md](./docs/adr-001-tahap-0.md)
 
 ---
@@ -48,13 +48,13 @@ Daftar di bawah ini **belum dikerjakan** dan akan dilengkapi pemilik proyek seca
 
 - **Minggu 9:** Validator Zod `src/lib/validators/commercial.ts`, data & layanan `src/lib/services/showcase-data.ts` + `src/lib/services/showcase.ts`, endpoint rate-limited `/api/showcase/challenge` & `/api/pro/waitlist`, halaman `/showcase` (`ShowcaseHubView.tsx`) dengan sorotan kreator non-AI & pendaftaran *Kreiya Creative Challenge*, halaman `/pro` (`KreatorProView.tsx`) dengan perbandingan 2 paket (Gratis vs Pro) & form akses awal `PRO_SUBSCRIPTION`, serta tautan navigasi terpadu di `GlassNavBar`, `WireframeShell`, dan footer.
 - **Minggu 10:** Kalkulator & preset B2B margin 12% (`src/lib/services/b2b-data.ts`, `calculateB2BManagedEstimate`), validator Zod `src/lib/validators/b2b.ts`, layanan `src/lib/services/b2b.ts`, endpoint rate-limited `/api/b2b/inquiries`, halaman portal `/b2b` (`B2BManagedPortalView.tsx`), tab antrean tindak lanjut **Proyek B2B (12%)** (`TRIAGE_B2B`) di Panel Kurator (`CuratorWorkbench.tsx`, `/api/curator/actions`), serta tautan `/b2b` di navigasi utama.
+- **Minggu 11:** Layanan agregasi Unit Economics & pembukuan pajak Agent-Model (`src/lib/services/analytics.ts`, `computeUnitEconomicsFromLedger`, `buildAgentModelTaxCsv`, `sanitizeCsvCell`), endpoint rate-limited & role-protected `/api/curator/tax-report.csv` (UTF-8 BOM + proteksi CSV formula injection), serta dashboard `/curator/analytics` (`UnitEconomicsView.tsx`, `force-dynamic`, pemantauan PPh Final 0,5% PP 55/2022 & ambang PKP Rp4,8M, net take rate di luar MDR, filter jurnal ledger).
 
 ---
 
-## 3. Arah Lanjutan Aman untuk Antigravity (Bulan 3: Minggu 11–12)
+## 3. Arah Lanjutan Aman untuk Antigravity (Bulan 3: Minggu 12 — Penyelesaian Akhir Kode Website)
 
-Pekerjaan kode berikutnya yang aman dikerjakan tanpa akun live:
-1. **Minggu 11 (`/curator/analytics`):** Dashboard Unit Economics & Laporan Pajak Agent-Model (GMV, omzet kena pajak PPh Final 0,5%, pantauan ambang PKP Rp4,8M, net take rate) + ekspor CSV pajak (`/api/curator/tax-report.csv`).
-2. **Minggu 12 (Adapter Midtrans Iris & Audit Final):** Adapter payout otomatis Midtrans Iris (dengan fallback manual admin) dan audit konsistensi/performa seluruh halaman website.
+Pekerjaan kode terakhir sebelum aktivasi layanan live Bulan 4:
+1. **Minggu 12 (Adapter Midtrans Iris & Audit Final):** Adapter payout otomatis **Midtrans Iris** (`src/lib/payment/iris.ts` + integrasi dengan payout manual admin di Panel Kurator), pengecekan konsistensi mobile/navigasi seluruh halaman, dan audit akhir `kreiya-sprint-verify` agar website 100% siap aktivasi live Bulan 4.
 
 Setelah seluruh kode Bulan 3 tuntas, barulah masuk ke **Bulan 4 (Minggu 13–16)**: aktivasi live (Supabase + RLS, R2 + lifecycle 30 hari, Midtrans, Resend, domain `.id`), rekrutmen 30–50 kreator, Closed Beta 100 pembeli awal, dan peluncuran publik.

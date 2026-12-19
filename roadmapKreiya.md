@@ -183,8 +183,8 @@ Cabang: DISPUTED, CANCELLED (refund untuk porsi yang belum dikerjakan)
 **Demo:** klien UMKM/korporasi mengirim permintaan proyek B2B dan langsung muncul di antrean pencocokan kurator.
 
 ### Minggu 11: Dashboard Unit Economics & Laporan Pajak Agent-Model
-- [ ] Halaman `/curator/analytics`: metrik langsung dari agregasi `ledger_entries` (GMV escrow, *Net Platform Revenue* / omzet kena pajak, estimasi PPh Final UMKM 0,5% PP 55/2022, pemantauan ambang PKP Rp4,8M, *net take rate* di luar MDR, dan performa order)
-- [ ] Endpoint ekspor CSV laporan pembukuan pajak Agent-Model (`/api/curator/tax-report.csv`) yang memisahkan akun pass-through (non-omzet) dari akun pendapatan platform (omzet pajak)
+- [x] Halaman `/curator/analytics`: metrik langsung dari agregasi `ledger_entries` (GMV escrow, *Net Platform Revenue* / omzet kena pajak, estimasi PPh Final UMKM 0,5% PP 55/2022, pemantauan ambang PKP Rp4,8M, *net take rate* di luar MDR, dan performa order — `src/lib/services/analytics.ts`, `UnitEconomicsView.tsx`, `force-dynamic` + proteksi peran `CURATOR`/`ADMIN`)
+- [x] Endpoint ekspor CSV laporan pembukuan pajak Agent-Model (`/api/curator/tax-report.csv`, UTF-8 BOM + proteksi CSV formula injection + rate limiter) yang memisahkan akun pass-through (non-omzet) dari akun pendapatan platform (omzet pajak)
 
 **Model:** A untuk query agregasi metrik keuangan & skema laporan pajak, B untuk halaman analitik dan ekspor CSV.
 **Demo:** admin membuka `/curator/analytics` dan mengunduh file CSV pembukuan pajak siap serah ke konsultan pajak.
