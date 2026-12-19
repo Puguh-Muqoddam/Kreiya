@@ -191,14 +191,20 @@ export async function POST(request: NextRequest) {
   }
 
   const safeRef = input.bankReference.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+  const channelLabel =
+    input.payoutChannel === "MIDTRANS_IRIS"
+      ? `Midtrans Iris (simulasi ke ${input.beneficiaryBank?.toUpperCase() ?? "BANK"})`
+      : "Transfer Manual Admin";
+
   return NextResponse.json(
     {
       ok: true,
       mode: "local_simulation",
-      message: `Simulasi: Payout manual Rp${input.amountIdr.toLocaleString("id-ID")} dicatat sebagai PAYOUT DEBIT (Ref: ${input.bankReference}).`,
+      message: `Simulasi: Payout ${channelLabel} sebesar Rp${input.amountIdr.toLocaleString("id-ID")} dicatat sebagai PAYOUT DEBIT (Ref: ${input.bankReference}).`,
       data: {
         creatorUserId: input.creatorUserId,
         amountIdr: input.amountIdr,
+        payoutChannel: input.payoutChannel,
         idempotencyKey: `payout:manual:${input.creatorUserId}:${safeRef}`,
       },
     },

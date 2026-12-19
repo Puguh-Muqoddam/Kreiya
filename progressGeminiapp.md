@@ -4,7 +4,7 @@
 - **Posisi Roadmap:**
   - **Bulan 1 (Minggu 1–4):** Seluruh kode & dokumentasi tuntas + pembersihan UI (`unslop`) dan kesiapan build Vercel (`postinstall: prisma generate`).
   - **Bulan 2 (Minggu 5–8):** Seluruh kode inti transaksi, Midtrans escrow, workspace milestone + Proof of Process, chat realtime, PDF lisensi `SHA-256`, panel kurator, payout manual, cron 7 hari, dan hardening tuntas.
-  - **Bulan 3 — Minggu 9–11 (Showcase, Kreator Pro, Portal B2B 12% & Unit Economics/Pajak CSV):** Selesai di kode (`/showcase`, `/pro`, `/b2b`, `/curator/analytics`, `/api/curator/tax-report.csv`). Tersisa Minggu 12 (adapter payout Midtrans Iris & audit akhir website siap rilis) sebelum aktivasi live Bulan 4.
+  - **Bulan 3 (Minggu 9–12 — Kelengkapan Halaman Komersial):** **100% selesai di kode** (`/showcase`, `/pro`, `/b2b`, `/curator/analytics` + ekspor CSV pajak, adapter & webhook Midtrans Iris, serta audit akhir 30 rute). **Seluruh kode website Kreiya (Bulan 1 sampai Bulan 3 / Minggu 1 sampai Minggu 12) kini 100% siap aktivasi layanan live di Bulan 4.**
 - **Acuan Utama:** [roadmapKreiya.md](./roadmapKreiya.md) · [DESIGN.md](./DESIGN.md) · [AGENTS.md](./AGENTS.md) · [docs/adr-001-tahap-0.md](./docs/adr-001-tahap-0.md)
 
 ---
@@ -28,7 +28,7 @@ Daftar di bawah ini **belum dikerjakan** dan akan dilengkapi pemilik proyek seca
 - [ ] **[Minggu 1–2] Akun & Kredensial Supabase** *(BELUM)*: Buat project Supabase, aktifkan OAuth Google & Discord (redirect `/auth/callback`), lalu isi `DATABASE_URL`, `DIRECT_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, dan `SUPABASE_SERVICE_ROLE_KEY` di `.env.local`.
 - [ ] **[Minggu 2 & 8] Migrasi, Seed & RLS Database Live** *(BELUM — menunggu `.env.local`)*: Jalankan `npm run db:migrate`, `npm run db:seed`, lalu terapkan kebijakan RLS & Realtime dari `docs/supabase-rls-policies.sql` di Supabase SQL Editor.
 - [ ] **[Minggu 1, 3 & 8] Akun & Bucket Cloudflare R2** *(BELUM)*: Buat bucket `kreiya-public` (portofolio ber-watermark) dan `kreiya-private-proof` (terapkan aturan *lifecycle* 30 hari dari `docs/r2-lifecycle-uu-pdp.json`), lalu isi `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_BUCKET`, `R2_PRIVATE_BUCKET`, dan `NEXT_PUBLIC_R2_PUBLIC_URL` di `.env.local`.
-- [ ] **[Minggu 1 & 6] Akun Midtrans Sandbox** *(BELUM)*: Daftar akun Sandbox dan isi `MIDTRANS_IS_PRODUCTION="false"`, `MIDTRANS_SERVER_KEY`, serta `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY` di `.env.local`.
+- [ ] **[Minggu 1, 6 & 12] Akun Midtrans Sandbox + Iris** *(BELUM)*: Daftar akun Sandbox dan isi `MIDTRANS_IS_PRODUCTION="false"`, `MIDTRANS_SERVER_KEY`, `NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`, serta (opsional untuk payout otomatis) `MIDTRANS_IRIS_CREATOR_API_KEY` dan `MIDTRANS_IRIS_MERCHANT_KEY` di `.env.local`.
 - [ ] **[Minggu 7–8] Resend & Cron Secret** *(BELUM)*: Isi `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, dan `CRON_SECRET` di `.env.local` serta Environment Variables Vercel agar notifikasi email dan jadwal cron harian (`vercel.json` -> `/api/cron/orders`) aktif.
 - [ ] **[Minggu 1] Deploy Staging Vercel & Domain** *(BELUM)*: Hubungkan repo Git ke Vercel untuk demo publik (`NEXT_PUBLIC_APP_URL`).
 - [ ] **[Minggu 4] Tinjauan Konsultan Hukum & Pajak** *(BELUM — wajib sebelum transaksi uang sungguhan)*: Review `docs/legal/ketentuan-dan-lisensi-draft.md` (posisi *Agent/Intermediary*, klausul UU HC No. 28/2014, dan skema pajak PP 55/2022).
@@ -49,12 +49,15 @@ Daftar di bawah ini **belum dikerjakan** dan akan dilengkapi pemilik proyek seca
 - **Minggu 9:** Validator Zod `src/lib/validators/commercial.ts`, data & layanan `src/lib/services/showcase-data.ts` + `src/lib/services/showcase.ts`, endpoint rate-limited `/api/showcase/challenge` & `/api/pro/waitlist`, halaman `/showcase` (`ShowcaseHubView.tsx`) dengan sorotan kreator non-AI & pendaftaran *Kreiya Creative Challenge*, halaman `/pro` (`KreatorProView.tsx`) dengan perbandingan 2 paket (Gratis vs Pro) & form akses awal `PRO_SUBSCRIPTION`, serta tautan navigasi terpadu di `GlassNavBar`, `WireframeShell`, dan footer.
 - **Minggu 10:** Kalkulator & preset B2B margin 12% (`src/lib/services/b2b-data.ts`, `calculateB2BManagedEstimate`), validator Zod `src/lib/validators/b2b.ts`, layanan `src/lib/services/b2b.ts`, endpoint rate-limited `/api/b2b/inquiries`, halaman portal `/b2b` (`B2BManagedPortalView.tsx`), tab antrean tindak lanjut **Proyek B2B (12%)** (`TRIAGE_B2B`) di Panel Kurator (`CuratorWorkbench.tsx`, `/api/curator/actions`), serta tautan `/b2b` di navigasi utama.
 - **Minggu 11:** Layanan agregasi Unit Economics & pembukuan pajak Agent-Model (`src/lib/services/analytics.ts`, `computeUnitEconomicsFromLedger`, `buildAgentModelTaxCsv`, `sanitizeCsvCell`), endpoint rate-limited & role-protected `/api/curator/tax-report.csv` (UTF-8 BOM + proteksi CSV formula injection), serta dashboard `/curator/analytics` (`UnitEconomicsView.tsx`, `force-dynamic`, pemantauan PPh Final 0,5% PP 55/2022 & ambang PKP Rp4,8M, net take rate di luar MDR, filter jurnal ledger).
+- **Minggu 12:** Adapter payout **Midtrans Iris** (`src/lib/payment/iris.ts`, `src/lib/payment/iris-banks.ts`), endpoint webhook `X-Iris-Signature` SHA-512 `/api/webhooks/midtrans-iris`, pemilih kanal Manual vs Midtrans Iris di Panel Kurator (`CuratorWorkbench.tsx`, `src/lib/services/curator.ts`), penyempurnaan navigasi mobile `WireframeShell.tsx`, serta audit penuh `kreiya-sprint-verify` (30 rute + `Proxy` lulus build).
 
 ---
 
-## 3. Arah Lanjutan Aman untuk Antigravity (Bulan 3: Minggu 12 — Penyelesaian Akhir Kode Website)
+## 3. Arah Lanjutan untuk Pemilik Proyek (Bulan 4: Aktivasi Live, Closed Beta & Peluncuran Komersial)
 
-Pekerjaan kode terakhir sebelum aktivasi layanan live Bulan 4:
-1. **Minggu 12 (Adapter Midtrans Iris & Audit Final):** Adapter payout otomatis **Midtrans Iris** (`src/lib/payment/iris.ts` + integrasi dengan payout manual admin di Panel Kurator), pengecekan konsistensi mobile/navigasi seluruh halaman, dan audit akhir `kreiya-sprint-verify` agar website 100% siap aktivasi live Bulan 4.
+Seluruh kode website Kreiya (**Minggu 1 sampai Minggu 12**) telah tuntas 100%, terverifikasi, dan berjalan mulus dalam mode pratinjau/simulasi di Vercel. Langkah berikutnya berada di **Bulan 4 (Minggu 13–16)**:
+1. **Minggu 13 (Aktivasi Live):** Isi `.env.local` & Environment Variables Vercel (Supabase + `db:migrate`/`db:seed` + `docs/supabase-rls-policies.sql`, Cloudflare R2 + `docs/r2-lifecycle-uu-pdp.json`, Midtrans Sandbox/Production + Iris, Resend, `CRON_SECRET`, domain `.id`) dan tinjau draf legal bersama konsultan hukum/pajak.
+2. **Minggu 14–15 (Closed Beta):** Rekrut & verifikasi 30–50 kreator awal, jalankan transaksi nyata bersama 100 pembeli awal, pantau webhook/ledger/chat, dan perbaiki temuan lapangan.
+3. **Minggu 16 (Peluncuran Komersial):** Buka kampanye *Kreiya Creative Challenge*, terima klien B2B 12% perdana, aktifkan Kreator Pro, dan ekspor laporan pajak Agent-Model dari `/curator/analytics`.
 
 Setelah seluruh kode Bulan 3 tuntas, barulah masuk ke **Bulan 4 (Minggu 13–16)**: aktivasi live (Supabase + RLS, R2 + lifecycle 30 hari, Midtrans, Resend, domain `.id`), rekrutmen 30–50 kreator, Closed Beta 100 pembeli awal, dan peluncuran publik.

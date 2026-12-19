@@ -190,8 +190,8 @@ Cabang: DISPUTED, CANCELLED (refund untuk porsi yang belum dikerjakan)
 **Demo:** admin membuka `/curator/analytics` dan mengunduh file CSV pembukuan pajak siap serah ke konsultan pajak.
 
 ### Minggu 12: Adapter Payout *Midtrans Iris*, Optimasi Mobile & Audit Website Siap Rilis
-- [ ] Adapter payout otomatis **Midtrans Iris** (`src/lib/payment/iris.ts` + endpoint payout dengan fallback ke payout manual admin saat kredensial Iris belum diisi)
-- [ ] Optimasi performa mobile, konsistensi navigasi seluruh halaman (`/`, `/explore`, `/showcase`, `/b2b`, `/pro`, `/studio`, `/orders/[id]`, `/curator`, `/curator/analytics`, `/ketentuan`), serta audit akhir `kreiya-sprint-verify` dan `antislop`
+- [x] Adapter payout otomatis **Midtrans Iris** (`src/lib/payment/iris.ts`, `src/lib/payment/iris-banks.ts`, webhook `X-Iris-Signature` `/api/webhooks/midtrans-iris`, serta pilihan kanal Manual vs Midtrans Iris di Panel Kurator dengan fallback otomatis ke transfer manual admin)
+- [x] Optimasi performa mobile, konsistensi navigasi seluruh halaman (`/`, `/explore`, `/showcase`, `/b2b`, `/pro`, `/studio`, `/orders/[id]`, `/curator`, `/curator/analytics`, `/ketentuan`), serta audit akhir `kreiya-sprint-verify` dan `antislop` (30 rute terbangun bersih, 0 galat typecheck/lint, 0 `TARAKA`/`PKM-K`, 0 aset AI)
 
 **Model:** A untuk adapter payout Midtrans Iris & audit keamanan, C untuk polesan mobile & aksesibilitas.
 **Demo:** **Website Kreiya 100% lengkap seluruh halaman dan siap aktivasi layanan live.**

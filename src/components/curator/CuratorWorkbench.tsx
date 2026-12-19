@@ -12,6 +12,10 @@ import { Button } from "@/components/ui/Button";
 import { StatusSeal } from "@/components/ui/StatusSeal";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import {
+  SUPPORTED_IRIS_BANKS,
+  type IrisBankCode,
+} from "@/lib/payment/iris-banks";
+import {
   B2B_ORG_LABELS,
   type B2BInquiryDTO,
   type B2BInquiryStatus,
@@ -65,7 +69,18 @@ export function CuratorWorkbench({
     Record<string, string>
   >({});
   const [payoutForm, setPayoutForm] = useState<
-    Record<string, { amount: string; ref: string; note: string }>
+    Record<
+      string,
+      {
+        amount: string;
+        ref: string;
+        note: string;
+        channel: "MANUAL_ADMIN_TRANSFER" | "MIDTRANS_IRIS";
+        bank: IrisBankCode;
+        account: string;
+        beneficiaryName: string;
+      }
+    >
   >({});
 
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -241,6 +256,10 @@ export function CuratorWorkbench({
       amount: String(Math.min(item.availableBalance, 250_000)),
       ref: `TRF-BCA-${new Date().getFullYear()}-001`,
       note: "Transfer manual admin MVP",
+      channel: "MANUAL_ADMIN_TRANSFER" as const,
+      bank: "bca" as IrisBankCode,
+      account: "",
+      beneficiaryName: item.creatorName.replace(/\s*\(.*\)$/, ""),
     };
 
     const parsedAmount = Number(form.amount);
@@ -264,7 +283,13 @@ export function CuratorWorkbench({
         action: "RECORD_PAYOUT",
         creatorUserId: item.creatorUserId,
         amountIdr: Math.round(parsedAmount),
+        payoutChannel: form.channel,
         bankReference: form.ref.trim(),
+        beneficiaryBank: form.channel === "MIDTRANS_IRIS" ? form.bank : undefined,
+        beneficiaryAccount:
+          form.channel === "MIDTRANS_IRIS" ? form.account.trim() : "",
+        beneficiaryName:
+          form.channel === "MIDTRANS_IRIS" ? form.beneficiaryName.trim() : "",
         note: form.note.trim(),
       });
 
@@ -771,9 +796,16 @@ export function CuratorWorkbench({
           className="grid grid-cols-1 gap-5 lg:grid-cols-12"
         >
           <div className="flex flex-col gap-4 lg:col-span-7">
-            <h2 className="m-0 font-serif text-lg font-bold text-ink">
-              Penarikan Dana Manual Kreator (Append-Only PAYOUT)
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="m-0 font-serif text-lg font-bold text-ink">
+                Penarikan Dana Kreator (Manual / Midtrans Iris)
+              </h2>
+              <span className="font-mono text-[11px] text-tarum">
+                {initialData.isIrisConfigured
+                  ? "Midtrans Iris Terhubung"
+                  : "Fallback: Transfer Manual Admin"}
+              </span>
+            </div>
             {payouts.length === 0 ? (
               <SurfaceCard className="p-6 text-center text-sm text-ink-muted">
                 Belum ada kreator dengan saldo cair di ledger.
@@ -784,6 +816,10 @@ export function CuratorWorkbench({
                   amount: String(Math.min(p.availableBalance, 250_000)),
                   ref: `TRF-BCA-${new Date().getFullYear()}-001`,
                   note: "Transfer manual admin MVP",
+                  channel: "MANUAL_ADMIN_TRANSFER" as const,
+                  bank: "bca" as IrisBankCode,
+                  account: "",
+                  beneficiaryName: p.creatorName.replace(/\s*\(.*\)$/, ""),
                 };
                 return (
                   <SurfaceCard key={p.creatorUserId} className="p-4 sm:p-5">
@@ -808,6 +844,39 @@ export function CuratorWorkbench({
 
                     {p.availableBalance >= 50_000 ? (
                       <div className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-hairline bg-canvas p-3.5 sm:grid-cols-2">
+                        <div className="sm:col-span-2">
+                          <label
+                            htmlFor={`payout-channel-${p.creatorUserId}`}
+                            className="block text-[11px] font-semibold text-ink-muted"
+                          >
+                            Kanal Pencairan Dana
+                          </label>
+                          <select
+                            id={`payout-channel-${p.creatorUserId}`}
+                            value={form.channel}
+                            onChange={(e) =>
+                              setPayoutForm((prev) => ({
+                                ...prev,
+                                [p.creatorUserId]: {
+                                  ...form,
+                                  channel: e.target.value as
+                                    | "MANUAL_ADMIN_TRANSFER"
+                                    | "MIDTRANS_IRIS",
+                                },
+                              }))
+                            }
+                            className="mt-1 min-h-11 w-full rounded-control border border-strong bg-surface px-3 text-xs font-semibold text-ink"
+                          >
+                            <option value="MANUAL_ADMIN_TRANSFER">
+                              Transfer Manual Admin (Catat Referensi Bank)
+                            </option>
+                            <option value="MIDTRANS_IRIS">
+                              Midtrans Iris Otomatis (Fallback Manual Bila Kunci
+                              Belum Diisi)
+                            </option>
+                          </select>
+                        </div>
+
                         <div>
                           <label
                             htmlFor={`payout-amt-${p.creatorUserId}`}
@@ -838,7 +907,7 @@ export function CuratorWorkbench({
                             htmlFor={`payout-ref-${p.creatorUserId}`}
                             className="block text-[11px] font-semibold text-ink-muted"
                           >
-                            No. Referensi Transfer Bank
+                            No. Referensi / Idempotency Ref
                           </label>
                           <input
                             id={`payout-ref-${p.creatorUserId}`}
@@ -856,6 +925,87 @@ export function CuratorWorkbench({
                             className="mt-1 min-h-11 w-full rounded-control border border-strong bg-surface px-3 font-mono text-xs text-ink"
                           />
                         </div>
+
+                        {form.channel === "MIDTRANS_IRIS" ? (
+                          <>
+                            <div>
+                              <label
+                                htmlFor={`payout-bank-${p.creatorUserId}`}
+                                className="block text-[11px] font-semibold text-ink-muted"
+                              >
+                                Bank / E-Wallet Tujuan (Iris)
+                              </label>
+                              <select
+                                id={`payout-bank-${p.creatorUserId}`}
+                                value={form.bank}
+                                onChange={(e) =>
+                                  setPayoutForm((prev) => ({
+                                    ...prev,
+                                    [p.creatorUserId]: {
+                                      ...form,
+                                      bank: e.target.value as IrisBankCode,
+                                    },
+                                  }))
+                                }
+                                className="mt-1 min-h-11 w-full rounded-control border border-strong bg-surface px-3 text-xs text-ink"
+                              >
+                                {SUPPORTED_IRIS_BANKS.map((b) => (
+                                  <option key={b.code} value={b.code}>
+                                    {b.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label
+                                htmlFor={`payout-acc-${p.creatorUserId}`}
+                                className="block text-[11px] font-semibold text-ink-muted"
+                              >
+                                Nomor Rekening / HP E-Wallet
+                              </label>
+                              <input
+                                id={`payout-acc-${p.creatorUserId}`}
+                                type="text"
+                                value={form.account}
+                                onChange={(e) =>
+                                  setPayoutForm((prev) => ({
+                                    ...prev,
+                                    [p.creatorUserId]: {
+                                      ...form,
+                                      account: e.target.value,
+                                    },
+                                  }))
+                                }
+                                placeholder="Contoh: 1234567890"
+                                className="mt-1 min-h-11 w-full rounded-control border border-strong bg-surface px-3 font-mono text-xs text-ink"
+                              />
+                            </div>
+                            <div className="sm:col-span-2">
+                              <label
+                                htmlFor={`payout-name-${p.creatorUserId}`}
+                                className="block text-[11px] font-semibold text-ink-muted"
+                              >
+                                Nama Pemilik Rekening Penerima
+                              </label>
+                              <input
+                                id={`payout-name-${p.creatorUserId}`}
+                                type="text"
+                                value={form.beneficiaryName}
+                                onChange={(e) =>
+                                  setPayoutForm((prev) => ({
+                                    ...prev,
+                                    [p.creatorUserId]: {
+                                      ...form,
+                                      beneficiaryName: e.target.value,
+                                    },
+                                  }))
+                                }
+                                className="mt-1 min-h-11 w-full rounded-control border border-strong bg-surface px-3 text-xs text-ink"
+                              />
+                            </div>
+                          </>
+                        ) : null}
+
                         <div className="sm:col-span-2">
                           <Button
                             variant="primary"
@@ -864,8 +1014,10 @@ export function CuratorWorkbench({
                             onClick={() => void handleRecordPayout(p)}
                           >
                             {busyId === `payout-${p.creatorUserId}`
-                              ? "Mencatat PAYOUT..."
-                              : "Catat Payout Manual ke Ledger"}
+                              ? "Memproses PAYOUT..."
+                              : form.channel === "MIDTRANS_IRIS"
+                                ? "Kirim via Midtrans Iris & Catat Ledger"
+                                : "Catat Payout Manual ke Ledger"}
                           </Button>
                         </div>
                       </div>

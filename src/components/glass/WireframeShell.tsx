@@ -67,7 +67,7 @@ export function WireframeShell({
               </span>
             </Link>
 
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex max-w-full items-center gap-1 overflow-x-auto">
               {NAV_ITEMS.map((item) => {
                 const isActive = item.id === activeRoute;
                 return (
@@ -76,7 +76,7 @@ export function WireframeShell({
                     href={item.href}
                     aria-current={isActive ? "page" : undefined}
                     className={[
-                      "inline-flex min-h-11 items-center rounded-control px-3 text-xs font-semibold no-underline transition-colors sm:text-sm",
+                      "inline-flex min-h-11 shrink-0 items-center rounded-control px-2.5 text-xs font-semibold whitespace-nowrap no-underline transition-colors sm:px-3 sm:text-sm",
                       isActive
                         ? "bg-subtle text-ink"
                         : "text-ink-muted hover:bg-subtle/60 hover:text-ink",

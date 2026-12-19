@@ -13,6 +13,10 @@ import {
 import { prisma } from "@/lib/db/prisma";
 import { sendOrderLifecycleEmail } from "@/lib/notifications/email";
 import {
+  createMidtransIrisPayout,
+  isMidtransIrisConfigured,
+} from "@/lib/payment/iris";
+import {
   listB2BInquiries,
   triageB2BInquiryLocal,
   type B2BInquiryDTO,
@@ -77,6 +81,7 @@ export interface CreatorPayoutQueueItem {
 
 export interface CuratorWorkbenchDTO {
   isLiveDb: boolean;
+  isIrisConfigured: boolean;
   verificationQueue: VerificationQueueItem[];
   reportQueue: ReportQueueItem[];
   disputeQueue: DisputeQueueItem[];
@@ -206,6 +211,7 @@ export async function getCuratorWorkbenchData(): Promise<CuratorWorkbenchDTO> {
 
       return {
         isLiveDb: true,
+        isIrisConfigured: isMidtransIrisConfigured(),
         verificationQueue: artists.map((a) => ({
           artistProfileId: a.id,
           userId: a.userId,
@@ -323,6 +329,7 @@ export async function getCuratorWorkbenchData(): Promise<CuratorWorkbenchDTO> {
 function buildDemoCuratorWorkbench(): CuratorWorkbenchDTO {
   return {
     isLiveDb: false,
+    isIrisConfigured: isMidtransIrisConfigured(),
     verificationQueue: [
       {
         artistProfileId: "demo-artist-prof-1",
@@ -790,6 +797,38 @@ export async function executeCuratorActionLive(params: {
       };
     }
 
+    let effectiveChannel = input.payoutChannel ?? "MANUAL_ADMIN_TRANSFER";
+    let effectiveReference = input.bankReference;
+
+    if (
+      effectiveChannel === "MIDTRANS_IRIS" &&
+      input.beneficiaryBank &&
+      input.beneficiaryAccount &&
+      input.beneficiaryName
+    ) {
+      const irisRes = await createMidtransIrisPayout({
+        beneficiaryName: input.beneficiaryName,
+        beneficiaryAccount: input.beneficiaryAccount,
+        beneficiaryBank: input.beneficiaryBank,
+        beneficiaryEmail: userRow.email,
+        amountIdr: input.amountIdr,
+        notes: input.note || `Payout Kreiya ${input.bankReference}`,
+        idempotencyKey,
+      });
+
+      if (irisRes.ok) {
+        effectiveReference = irisRes.referenceNo;
+      } else if (!irisRes.configured) {
+        effectiveChannel = "MANUAL_ADMIN_TRANSFER";
+      } else {
+        return {
+          ok: false as const,
+          httpStatus: 409 as const,
+          error: irisRes.error,
+        };
+      }
+    }
+
     await tx.ledgerEntry.create({
       data: {
         userId: userRow.id,
@@ -798,12 +837,13 @@ export async function executeCuratorActionLive(params: {
         amount: input.amountIdr,
         currency: "IDR",
         idempotencyKey,
-        pgTransactionId: input.bankReference,
-        description: `Penarikan dana manual ke rekening kreator (Ref: ${input.bankReference}). ${input.note}`.trim(),
+        pgTransactionId: effectiveReference,
+        description: `Penarikan dana (${effectiveChannel === "MIDTRANS_IRIS" ? "Midtrans Iris" : "Transfer Manual Admin"}) ke rekening kreator (Ref: ${effectiveReference}). ${input.note}`.trim(),
         metadata: {
           taxCategory: "PASS_THROUGH",
           processedById: curatorUserId,
-          channel: "MANUAL_ADMIN_TRANSFER",
+          channel: effectiveChannel,
+          beneficiaryBank: input.beneficiaryBank ?? null,
         },
       },
     });
