@@ -11,6 +11,11 @@ import type {
 import { Button } from "@/components/ui/Button";
 import { StatusSeal } from "@/components/ui/StatusSeal";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
+import {
+  B2B_ORG_LABELS,
+  type B2BInquiryDTO,
+  type B2BInquiryStatus,
+} from "@/lib/services/b2b-data";
 import type {
   CreatorPayoutQueueItem,
   CuratorWorkbenchDTO,
@@ -19,7 +24,7 @@ import type {
   VerificationQueueItem,
 } from "@/lib/services/curator";
 
-type CuratorTab = "verifikasi" | "laporan" | "sengketa" | "payout";
+type CuratorTab = "verifikasi" | "laporan" | "sengketa" | "payout" | "b2b";
 
 const REPORT_REASON_LABELS: Record<ReportReason, string> = {
   SUSPECTED_AI_GENERATION: "Indikasi Generative AI",
@@ -51,8 +56,14 @@ export function CuratorWorkbench({
   const [payouts, setPayouts] = useState<CreatorPayoutQueueItem[]>(
     initialData.payoutQueue
   );
+  const [b2bQueue, setB2BQueue] = useState<B2BInquiryDTO[]>(
+    initialData.b2bQueue
+  );
 
   const [noteInputs, setNoteInputs] = useState<Record<string, string>>({});
+  const [b2bHandleInputs, setB2BHandleInputs] = useState<
+    Record<string, string>
+  >({});
   const [payoutForm, setPayoutForm] = useState<
     Record<string, { amount: string; ref: string; note: string }>
   >({});
@@ -70,6 +81,7 @@ export function CuratorWorkbench({
     (r) => r.status === "OPEN" || r.status === "UNDER_REVIEW"
   ).length;
   const openDisputeCount = disputes.filter((d) => d.status === "DISPUTED").length;
+  const openB2BCount = b2bQueue.filter((b) => b.status !== "CLOSED").length;
 
   const postCuratorAction = async (payload: Record<string, unknown>) => {
     const res = await fetch("/api/curator/actions", {
@@ -281,11 +293,63 @@ export function CuratorWorkbench({
     }
   };
 
+  const handleTriageB2B = async (
+    item: B2BInquiryDTO,
+    status: Exclude<B2BInquiryStatus, "NEW_INQUIRY">
+  ) => {
+    const assignedCreatorHandle =
+      (b2bHandleInputs[item.id] ?? item.assignedCreatorHandle ?? "").trim();
+    const curatorNote =
+      (noteInputs[item.id] ?? "").trim() ||
+      (status === "MATCHING_CREATOR"
+        ? `Kreator @${assignedCreatorHandle || "arasati"} diajukan untuk pencocokan brief B2B.`
+        : status === "QUOTED"
+          ? "Penawaran kontrak resmi + rincian margin kelola 12% sudah dikirim ke klien."
+          : "Proyek B2B ditutup setelah kontrak selesai atau dibatalkan klien.");
+
+    setBusyId(`b2b-${item.id}`);
+    setBanner(null);
+
+    try {
+      const res = await postCuratorAction({
+        action: "TRIAGE_B2B",
+        inquiryId: item.id,
+        status,
+        assignedCreatorHandle,
+        curatorNote,
+      });
+
+      setB2BQueue((prev) =>
+        prev.map((row) =>
+          row.id === item.id
+            ? {
+                ...row,
+                status,
+                assignedCreatorHandle:
+                  assignedCreatorHandle.replace(/^@+/, "") ||
+                  row.assignedCreatorHandle,
+                curatorNote,
+              }
+            : row
+        )
+      );
+      setBanner({ tone: "success", text: res.message });
+    } catch (err) {
+      setBanner({
+        tone: "error",
+        text: err instanceof Error ? err.message : "Gagal memperbarui proyek B2B.",
+      });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const tabs: Array<{ id: CuratorTab; label: string; count: number }> = [
     { id: "verifikasi", label: "Verifikasi Badge", count: pendingVerificationCount },
     { id: "laporan", label: "Laporan AI & HKI", count: openReportCount },
     { id: "sengketa", label: "Mediasi Sengketa", count: openDisputeCount },
     { id: "payout", label: "Payout & Pajak", count: payouts.length },
+    { id: "b2b", label: "Proyek B2B (12%)", count: openB2BCount },
   ];
 
   return (
@@ -864,6 +928,199 @@ export function CuratorWorkbench({
               </dl>
             </SurfaceCard>
           </div>
+        </section>
+      ) : null}
+
+      {/* TAB 5: ANTREAN PROYEK B2B MANAGED COMMISSION (MARGIN 12%) */}
+      {activeTab === "b2b" ? (
+        <section
+          aria-label="Antrean pencocokan proyek B2B"
+          className="flex flex-col gap-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="m-0 font-serif text-lg font-bold text-ink">
+              Antrean Pencocokan Proyek B2B (Margin 12% · B2B_MARGIN)
+            </h2>
+            <Link
+              href="/b2b"
+              className="kreiya-glass-control inline-flex min-h-11 items-center rounded-control px-4 text-xs font-semibold text-ink no-underline hover:bg-subtle/80"
+            >
+              Buka Formulir B2B
+            </Link>
+          </div>
+
+          {b2bQueue.length === 0 ? (
+            <SurfaceCard className="p-6 text-center text-sm text-ink-muted">
+              Belum ada pengajuan proyek B2B yang masuk.
+            </SurfaceCard>
+          ) : (
+            b2bQueue.map((item) => {
+              const isClosed = item.status === "CLOSED";
+              return (
+                <SurfaceCard key={item.id} className="p-4 sm:p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-tarum">
+                          {item.ticketNumber}
+                        </span>
+                        <span className="text-xs text-ink-muted">
+                          {B2B_ORG_LABELS[item.organizationType]}
+                          {item.needNda ? " · Wajib NDA" : ""}
+                        </span>
+                      </div>
+                      <h3 className="mt-1 mb-0 font-serif text-base font-bold text-ink">
+                        {item.organizationName}
+                      </h3>
+                      <p className="mt-0.5 mb-0 text-xs text-ink-muted">
+                        PIC: {item.contactName} · {item.assetCount} aset{" "}
+                        {item.assetLabel} · Tenggat {item.targetDeadlineDays}{" "}
+                        hari kerja
+                      </p>
+                    </div>
+                    <StatusSeal
+                      tone={
+                        isClosed
+                          ? "verified"
+                          : item.status === "QUOTED"
+                            ? "escrow"
+                            : "waitlist"
+                      }
+                      label={item.status}
+                    />
+                  </div>
+
+                  <p className="mt-3 mb-0 rounded-control border border-hairline bg-canvas p-3 text-xs leading-relaxed text-ink">
+                    {item.projectBrief}
+                  </p>
+
+                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    <div className="kreiya-glass-well rounded-xl p-3 text-xs">
+                      <span className="block text-[11px] text-ink-muted">
+                        Dana Hak Kreator (Escrow)
+                      </span>
+                      <span className="font-mono font-bold text-ink">
+                        {formatIdr(item.creatorEscrowPoolIdr)}
+                      </span>
+                    </div>
+                    <div className="kreiya-glass-well rounded-xl p-3 text-xs">
+                      <span className="block text-[11px] text-ink-muted">
+                        Margin Kelola 12% (B2B_MARGIN)
+                      </span>
+                      <span className="font-mono font-bold text-soga">
+                        +{formatIdr(item.b2bManagedMarginIdr)}
+                      </span>
+                    </div>
+                    <div className="kreiya-glass-well rounded-xl p-3 text-xs">
+                      <span className="block text-[11px] text-ink-muted">
+                        Estimasi Total Kontrak
+                      </span>
+                      <span className="font-mono font-bold text-tarum">
+                        {formatIdr(item.estimatedTotalContractIdr)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {item.assignedCreatorHandle || item.curatorNote ? (
+                    <p className="mt-3 mb-0 text-xs text-verified">
+                      {item.assignedCreatorHandle ? (
+                        <>
+                          Kreator ditugaskan:{" "}
+                          <strong className="font-mono">
+                            @{item.assignedCreatorHandle}
+                          </strong>{" "}
+                          ·{" "}
+                        </>
+                      ) : null}
+                      {item.curatorNote}
+                    </p>
+                  ) : null}
+
+                  {!isClosed ? (
+                    <div className="mt-4 flex flex-col gap-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor={`b2b-handle-${item.id}`}
+                            className="block text-[11px] font-semibold text-ink-muted"
+                          >
+                            Handle Kreator Cocok (opsional)
+                          </label>
+                          <input
+                            id={`b2b-handle-${item.id}`}
+                            type="text"
+                            value={
+                              b2bHandleInputs[item.id] ??
+                              item.assignedCreatorHandle ??
+                              ""
+                            }
+                            onChange={(e) =>
+                              setB2BHandleInputs((prev) => ({
+                                ...prev,
+                                [item.id]: e.target.value,
+                              }))
+                            }
+                            placeholder="@arasati"
+                            className="mt-1 min-h-11 w-full rounded-control border border-strong bg-surface px-3 font-mono text-xs text-ink"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor={`b2b-note-${item.id}`}
+                            className="block text-[11px] font-semibold text-ink-muted"
+                          >
+                            Catatan Pencocokan / Penawaran
+                          </label>
+                          <input
+                            id={`b2b-note-${item.id}`}
+                            type="text"
+                            value={noteInputs[item.id] ?? ""}
+                            onChange={(e) =>
+                              setNoteInputs((prev) => ({
+                                ...prev,
+                                [item.id]: e.target.value,
+                              }))
+                            }
+                            placeholder="Contoh: Sudah konfirmasi slot @kala.kriya dan kirim proposal."
+                            className="mt-1 min-h-11 w-full rounded-control border border-strong bg-surface px-3 text-xs text-ink"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          variant="primary"
+                          size="md"
+                          disabled={busyId !== null}
+                          onClick={() =>
+                            void handleTriageB2B(item, "MATCHING_CREATOR")
+                          }
+                        >
+                          Tandai Pencocokan Kreator
+                        </Button>
+                        <Button
+                          variant="tarum"
+                          size="md"
+                          disabled={busyId !== null}
+                          onClick={() => void handleTriageB2B(item, "QUOTED")}
+                        >
+                          Penawaran Terkirim (QUOTED)
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="md"
+                          disabled={busyId !== null}
+                          onClick={() => void handleTriageB2B(item, "CLOSED")}
+                        >
+                          Tutup Proyek
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
+                </SurfaceCard>
+              );
+            })
+          )}
         </section>
       ) : null}
     </div>

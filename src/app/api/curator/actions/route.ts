@@ -6,6 +6,7 @@ import {
   rateLimitExceededResponse,
 } from "@/lib/security/rate-limit";
 import { getAppUserByAuthId } from "@/lib/services/auth";
+import { triageB2BInquiryLocal } from "@/lib/services/b2b";
 import {
   executeCuratorActionLive,
   generateBadgeSerialNumber,
@@ -155,6 +156,34 @@ export async function POST(request: NextRequest) {
         data: {
           orderId: input.orderId,
           status: nextStatus,
+        },
+      },
+      { status: 200 }
+    );
+  }
+
+  if (input.action === "TRIAGE_B2B") {
+    const res = triageB2BInquiryLocal({
+      inquiryId: input.inquiryId,
+      status: input.status,
+      assignedCreatorHandle: input.assignedCreatorHandle,
+      curatorNote: input.curatorNote,
+    });
+    if (!res.ok) {
+      return NextResponse.json(
+        { ok: false, error: res.error },
+        { status: 404 }
+      );
+    }
+    return NextResponse.json(
+      {
+        ok: true,
+        mode: "local_simulation",
+        message: res.message,
+        data: {
+          inquiryId: res.inquiry.id,
+          status: res.inquiry.status,
+          assignedCreatorHandle: res.inquiry.assignedCreatorHandle,
         },
       },
       { status: 200 }

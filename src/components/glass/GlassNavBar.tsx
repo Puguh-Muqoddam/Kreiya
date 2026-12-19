@@ -62,6 +62,12 @@ export function GlassNavBar({
               Showcase
             </Link>
             <Link
+              href="/b2b"
+              className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink no-underline transition-colors hover:bg-subtle/70"
+            >
+              B2B
+            </Link>
+            <Link
               href="/pro"
               className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink no-underline transition-colors hover:bg-subtle/70"
             >
@@ -197,6 +203,13 @@ export function GlassNavBar({
                     className="flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink no-underline hover:bg-subtle/80"
                   >
                     Kreiya Showcase &amp; Challenge
+                  </Link>
+                  <Link
+                    href="/b2b"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink no-underline hover:bg-subtle/80"
+                  >
+                    B2B Managed Commission (12%)
                   </Link>
                   <Link
                     href="/pro"

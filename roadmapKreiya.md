@@ -176,8 +176,8 @@ Cabang: DISPUTED, CANCELLED (refund untuk porsi yang belum dikerjakan)
 **Demo:** pengunjung dapat menjelajahi `/showcase`, mendaftar Creative Challenge, dan meninjau paket `/pro`.
 
 ### Minggu 10: Portal *B2B Managed Commission* (Margin 12%)
-- [ ] Halaman `/b2b`: form kebutuhan proyek UMKM, agensi, atau korporasi (jumlah aset, cakupan lisensi komersial/eksklusif, target tenggat, rentang anggaran) dengan kalkulator estimasi biaya + margin kelola **12%** (`B2B_MARGIN`)
-- [ ] Service `src/lib/services/b2b.ts`, validator `src/lib/validators/b2b.ts`, endpoint `/api/b2b/inquiries`, dan antrean tindak lanjut proyek B2B di Panel Kurator/Admin (`/curator`)
+- [x] Halaman `/b2b`: form kebutuhan proyek UMKM, agensi, atau korporasi (jumlah aset 1–50, cakupan lisensi komersial/eksklusif, target tenggat, opsi NDA) dengan kalkulator estimasi biaya + margin kelola **12%** (`B2B_MARGIN`, `B2BManagedPortalView.tsx`, `src/lib/services/b2b-data.ts`)
+- [x] Service `src/lib/services/b2b.ts`, validator `src/lib/validators/b2b.ts`, endpoint rate-limited `/api/b2b/inquiries`, dan tab antrean tindak lanjut proyek B2B (`TRIAGE_B2B`) di Panel Kurator/Admin (`/curator`)
 
 **Model:** B untuk halaman dan form B2B, A untuk kalkulasi margin 12% & pemisahan pencatatan `B2B_MARGIN`.
 **Demo:** klien UMKM/korporasi mengirim permintaan proyek B2B dan langsung muncul di antrean pencocokan kurator.

@@ -13,6 +13,11 @@ import {
 import { prisma } from "@/lib/db/prisma";
 import { sendOrderLifecycleEmail } from "@/lib/notifications/email";
 import {
+  listB2BInquiries,
+  triageB2BInquiryLocal,
+  type B2BInquiryDTO,
+} from "@/lib/services/b2b";
+import {
   buildMilestoneReleaseEntries,
   computeMilestoneReleaseSchedule,
   getPlatformTaxableRevenueSummary,
@@ -76,6 +81,7 @@ export interface CuratorWorkbenchDTO {
   reportQueue: ReportQueueItem[];
   disputeQueue: DisputeQueueItem[];
   payoutQueue: CreatorPayoutQueueItem[];
+  b2bQueue: B2BInquiryDTO[];
   taxSummary: {
     escrowHoldTotal: number;
     creatorReleaseTotal: number;
@@ -296,6 +302,7 @@ export async function getCuratorWorkbenchData(): Promise<CuratorWorkbenchDTO> {
             availableBalance: Math.max(0, bal.released - bal.paidOut),
           };
         }),
+        b2bQueue: listB2BInquiries(),
         taxSummary: {
           escrowHoldTotal: taxSummaryRaw.passThrough.escrowHoldTotal,
           creatorReleaseTotal: taxSummaryRaw.passThrough.creatorReleaseTotal,
@@ -387,6 +394,7 @@ function buildDemoCuratorWorkbench(): CuratorWorkbenchDTO {
         availableBalance: 465_000,
       },
     ],
+    b2bQueue: listB2BInquiries(),
     taxSummary: {
       escrowHoldTotal: 1_400_000,
       creatorReleaseTotal: 864_500,
@@ -687,6 +695,28 @@ export async function executeCuratorActionLive(params: {
         orderId: input.orderId,
         status: res.nextOrderStatus,
         ledgerAmount: res.ledgerAmount,
+      },
+    };
+  }
+
+  if (input.action === "TRIAGE_B2B") {
+    const res = triageB2BInquiryLocal({
+      inquiryId: input.inquiryId,
+      status: input.status,
+      assignedCreatorHandle: input.assignedCreatorHandle,
+      curatorNote: input.curatorNote,
+    });
+    if (!res.ok) {
+      return { ok: false, httpStatus: 404, error: res.error };
+    }
+    return {
+      ok: true,
+      mode: "live_db",
+      message: res.message,
+      data: {
+        inquiryId: res.inquiry.id,
+        status: res.inquiry.status,
+        assignedCreatorHandle: res.inquiry.assignedCreatorHandle,
       },
     };
   }

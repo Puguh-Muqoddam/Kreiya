@@ -54,11 +54,29 @@ export const recordManualPayoutSchema = z.object({
     .default(""),
 });
 
+export const triageB2BSchema = z.object({
+  action: z.literal("TRIAGE_B2B"),
+  inquiryId: z.string().trim().min(1, "ID pengajuan B2B wajib diisi."),
+  status: z.enum(["MATCHING_CREATOR", "QUOTED", "CLOSED"]),
+  assignedCreatorHandle: z
+    .string()
+    .trim()
+    .max(40, "Handle kreator terlalu panjang.")
+    .optional()
+    .default(""),
+  curatorNote: z
+    .string()
+    .trim()
+    .min(5, "Tambahkan catatan pencocokan B2B minimal 5 karakter.")
+    .max(500, "Catatan maksimal 500 karakter."),
+});
+
 export const curatorActionSchema = z.discriminatedUnion("action", [
   verifyArtistSchema,
   resolveReportSchema,
   resolveDisputeSchema,
   recordManualPayoutSchema,
+  triageB2BSchema,
 ]);
 
 export type CuratorActionInput = z.infer<typeof curatorActionSchema>;

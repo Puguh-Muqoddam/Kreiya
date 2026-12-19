@@ -882,6 +882,12 @@ export function KreiyaMarketplaceHome() {
               Showcase
             </Link>
             <Link
+              href="/b2b"
+              className="inline-flex min-h-11 items-center rounded-control px-2.5 font-semibold text-ink no-underline hover:text-soga"
+            >
+              B2B 12%
+            </Link>
+            <Link
               href="/pro"
               className="inline-flex min-h-11 items-center rounded-control px-2.5 font-semibold text-ink no-underline hover:text-soga"
             >
