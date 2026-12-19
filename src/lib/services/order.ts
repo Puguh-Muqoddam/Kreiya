@@ -320,19 +320,19 @@ export async function createCommissionBriefOrder(params: {
         {
           orderId: created.id,
           sequenceOrder: 1,
-          title: "Milestone 1 — Sketsa Kasar (Watermark)",
+          title: "Milestone 1: Sketsa Kasar (Watermark)",
           releasePercentage: 30,
         },
         {
           orderId: created.id,
           sequenceOrder: 2,
-          title: "Milestone 2 — Lineart & Warna Dasar",
+          title: "Milestone 2: Lineart & Warna Dasar",
           releasePercentage: 30,
         },
         {
           orderId: created.id,
           sequenceOrder: 3,
-          title: "Milestone 3 — Final Render + Proof of Process",
+          title: "Milestone 3: Final Render + Proof of Process",
           releasePercentage: 40,
         },
       ],

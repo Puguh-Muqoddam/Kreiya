@@ -35,25 +35,11 @@ const LICENSE_TIERS = [
 export default function KetentuanPage() {
   return (
     <div className="relative min-h-dvh overflow-x-clip text-ink">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
-      >
-        <div
-          className="kreiya-ambient-orb absolute -top-24 -left-24 h-[24rem] w-[24rem] rounded-full opacity-30 blur-[110px]"
-          style={{ background: "var(--accent-soga)" }}
-        />
-        <div
-          className="kreiya-ambient-orb absolute top-1/3 -right-24 h-[22rem] w-[22rem] rounded-full opacity-25 blur-[115px]"
-          style={{ background: "var(--core-tarum)", animationDelay: "-6s" }}
-        />
-      </div>
-
       <header className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
         <GlassBar
           as="nav"
           aria-label="Navigasi ketentuan dan lisensi"
-          rounded="pill"
+          rounded="sheet"
           className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2"
         >
           <Link
@@ -62,7 +48,7 @@ export default function KetentuanPage() {
           >
             <span
               aria-hidden="true"
-              className="kreiya-glossy-soga inline-flex h-7 w-7 items-center justify-center rounded-full font-serif text-sm font-bold text-soga-ink"
+              className="kreiya-glossy-soga inline-flex h-7 w-7 items-center justify-center rounded-lg font-serif text-sm font-bold text-soga-ink"
             >
               K
             </span>
@@ -74,11 +60,11 @@ export default function KetentuanPage() {
           <div className="flex items-center gap-2">
             <Link
               href="/explore"
-              className="kreiya-glass-control inline-flex min-h-10 items-center rounded-glass-bar px-3.5 text-xs font-bold text-ink no-underline"
+              className="kreiya-glass-control inline-flex min-h-11 items-center rounded-control px-3.5 text-xs font-semibold text-ink no-underline"
             >
               Eksplorasi
             </Link>
-            <ThemeToggle className="rounded-glass-bar" />
+            <ThemeToggle />
           </div>
         </GlassBar>
       </header>
@@ -87,10 +73,6 @@ export default function KetentuanPage() {
         id="konten-utama"
         className="mx-auto max-w-5xl px-3 pt-8 pb-16 sm:px-6"
       >
-        <span className="kreiya-glass-control mb-2 inline-flex items-center gap-1.5 rounded-glass-bar px-3 py-1 font-mono text-[11px] font-bold tracking-wide text-tarum">
-          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-soga" />
-          TRANSPARANSI BIAYA, HKI &amp; AGENT MODEL
-        </span>
         <h1 className="m-0 font-serif text-2xl font-bold tracking-tight text-ink sm:text-4xl">
           Ketentuan Platform, Skema Biaya &amp; Lisensi HKI
         </h1>
@@ -222,15 +204,15 @@ export default function KetentuanPage() {
         <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-6">
           <Link
             href="/"
-            className="kreiya-glass-control inline-flex min-h-11 items-center rounded-glass-bar px-5 text-xs font-bold text-ink no-underline"
+            className="kreiya-glass-control inline-flex min-h-11 items-center rounded-control px-5 text-xs font-semibold text-ink no-underline"
           >
-            ← Kembali ke Beranda
+            Kembali ke Beranda
           </Link>
           <Link
             href="/explore"
-            className="kreiya-glossy-soga inline-flex min-h-11 items-center rounded-glass-bar px-5 text-xs font-bold text-soga-ink no-underline"
+            className="kreiya-glossy-soga inline-flex min-h-11 items-center rounded-control px-5 text-xs font-semibold text-soga-ink no-underline"
           >
-            Jelajahi Katalog Komisi →
+            Buka Katalog Komisi
           </Link>
         </div>
       </main>

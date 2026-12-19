@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import { GlassBar } from "@/components/glass/GlassBar";
 import { GlassNavBar } from "@/components/glass/GlassNavBar";
+import { LiquidGlassPanel } from "@/components/glass/LiquidGlassPanel";
 import { Button } from "@/components/ui/Button";
 import { DataStateView } from "@/components/ui/DataStateView";
-import { InputField } from "@/components/ui/InputField";
 import { StatusSeal } from "@/components/ui/StatusSeal";
 import {
   StudioDialog,
@@ -19,13 +20,10 @@ type CategoryId =
   | "ilustrasi"
   | "avatar2d"
   | "emote"
-  | "stream"
-  | "splash"
   | "nusantara"
   | "sketsa";
 
-type SortMode = "popular" | "latest" | "random";
-type ViewState = "ready" | "loading" | "error";
+type SortMode = "popular" | "latest" | "price_asc";
 type LicenseChoice = "personal" | "commercial" | "exclusive";
 
 interface CreatorInfo {
@@ -42,23 +40,18 @@ interface CommissionItem {
   creatorId: string;
   title: string;
   category: Exclude<CategoryId, "all">;
+  categoryLabel: string;
+  formatSpec: string;
+  canvasSpec: string;
   tags: string[];
   price: number;
   slotStatus: "OPEN" | "WAITLIST";
   openSlots: number;
   deliveryDays: number;
   revisions: number;
-  featuredRow?: boolean;
   orderIndex: number;
-  artVariant:
-    | "rose-alchemist"
-    | "crimson-ink"
-    | "twilight-ridge"
-    | "soga-mandala"
-    | "vtuber-sheet"
-    | "emote-pack"
-    | "chibi-duo"
-    | "sepia-lineart";
+  swatchBg: string;
+  swatchAccent: string;
 }
 
 const CREATORS: Record<string, CreatorInfo> = {
@@ -67,7 +60,7 @@ const CREATORS: Record<string, CreatorInfo> = {
     name: "Arasati",
     handle: "@arasati",
     initials: "AR",
-    badgeColor: "bg-[#9B3E34] text-[#FAF6F0]",
+    badgeColor: "bg-[#9B352D] text-[#FAF6F0]",
     verified: true,
   },
   damar: {
@@ -75,7 +68,7 @@ const CREATORS: Record<string, CreatorInfo> = {
     name: "Damar Garis",
     handle: "@damar.garis",
     initials: "DG",
-    badgeColor: "bg-[#283845] text-[#FAF6F0]",
+    badgeColor: "bg-[#1F3D4D] text-[#FAF6F0]",
     verified: true,
   },
   maya: {
@@ -83,7 +76,7 @@ const CREATORS: Record<string, CreatorInfo> = {
     name: "Maya Studio",
     handle: "@maya.studio",
     initials: "MS",
-    badgeColor: "bg-[#7A4E3D] text-[#FAF6F0]",
+    badgeColor: "bg-[#6E4536] text-[#FAF6F0]",
     verified: true,
   },
   kala: {
@@ -91,7 +84,7 @@ const CREATORS: Record<string, CreatorInfo> = {
     name: "Kala Kriya",
     handle: "@kala.kriya",
     initials: "KK",
-    badgeColor: "bg-[#35524A] text-[#FAF6F0]",
+    badgeColor: "bg-[#2C4E41] text-[#FAF6F0]",
     verified: true,
   },
   senja: {
@@ -99,7 +92,7 @@ const CREATORS: Record<string, CreatorInfo> = {
     name: "Tinta Senja",
     handle: "@tinta.senja",
     initials: "TS",
-    badgeColor: "bg-[#6E4552] text-[#FAF6F0]",
+    badgeColor: "bg-[#5D3F49] text-[#FAF6F0]",
     verified: false,
   },
   rupa: {
@@ -107,7 +100,7 @@ const CREATORS: Record<string, CreatorInfo> = {
     name: "Rupa Lokal",
     handle: "@rupa.lokal",
     initials: "RL",
-    badgeColor: "bg-[#5C4A38] text-[#FAF6F0]",
+    badgeColor: "bg-[#5A4634] text-[#FAF6F0]",
     verified: true,
   },
 };
@@ -118,80 +111,99 @@ const COMMISSIONS: CommissionItem[] = [
     creatorId: "arasati",
     title: "Ilustrasi Karakter Render Penuh & Pencahayaan Hangat",
     category: "ilustrasi",
-    tags: ["oc", "vtuber", "splash-art"],
+    categoryLabel: "Ilustrasi Karakter",
+    formatSpec: "PNG 300 DPI + Preview WebP",
+    canvasSpec: "3000 × 4000 px",
+    tags: ["oc", "vtuber", "full-render"],
     price: 450_000,
     slotStatus: "OPEN",
     openSlots: 2,
     deliveryDays: 8,
     revisions: 2,
-    featuredRow: true,
     orderIndex: 1,
-    artVariant: "rose-alchemist",
+    swatchBg: "linear-gradient(150deg, #4B2C2A 0%, #7B4539 58%, #2B1C1B 100%)",
+    swatchAccent: "#F2D3BF",
   },
   {
     id: "k-02",
     creatorId: "damar",
-    title: "Ilustrasi Monokrom Tinta & Aksen Merah Dramatis",
+    title: "Ilustrasi Monokrom Tinta & Aksen Soga Dramatis",
     category: "sketsa",
+    categoryLabel: "Sketsa & Lineart",
+    formatSpec: "PNG Transparan + Lineart Bersih",
+    canvasSpec: "2400 × 3200 px",
     tags: ["monokrom", "oc", "lineart"],
     price: 320_000,
     slotStatus: "OPEN",
     openSlots: 3,
     deliveryDays: 6,
     revisions: 2,
-    featuredRow: true,
     orderIndex: 2,
-    artVariant: "crimson-ink",
+    swatchBg: "linear-gradient(150deg, #272322 0%, #4E3C37 62%, #191615 100%)",
+    swatchAccent: "#E9C7B6",
   },
   {
     id: "k-03",
     creatorId: "maya",
     title: "Model Karakter Live2D Ready-to-Rig (PSD Terpisah)",
     category: "avatar2d",
-    tags: ["vtuber", "oc"],
+    categoryLabel: "Avatar 2D & VTuber",
+    formatSpec: "PSD Layer Terpisah + 3 Ekspresi",
+    canvasSpec: "4000 × 6000 px",
+    tags: ["vtuber", "live2d", "oc"],
     price: 1_450_000,
     slotStatus: "OPEN",
     openSlots: 1,
     deliveryDays: 14,
     revisions: 3,
-    featuredRow: true,
     orderIndex: 3,
-    artVariant: "vtuber-sheet",
+    swatchBg: "linear-gradient(150deg, #1E3340 0%, #34566A 60%, #15212A 100%)",
+    swatchAccent: "#C7E0F0",
   },
   {
     id: "k-04",
     creatorId: "kala",
     title: "Potret Editorial Ornamen Surya & Batik Nusantara",
     category: "nusantara",
-    tags: ["nusantara", "splash-art"],
+    categoryLabel: "Motif Nusantara",
+    formatSpec: "PNG 300 DPI + Versi Cetak CMYK",
+    canvasSpec: "3500 × 4500 px",
+    tags: ["nusantara", "editorial", "batik"],
     price: 580_000,
     slotStatus: "OPEN",
     openSlots: 2,
     deliveryDays: 9,
     revisions: 2,
-    featuredRow: true,
     orderIndex: 4,
-    artVariant: "soga-mandala",
+    swatchBg: "linear-gradient(150deg, #3A2A1E 0%, #754C2E 58%, #221811 100%)",
+    swatchAccent: "#F1D4A7",
   },
   {
     id: "k-05",
     creatorId: "rupa",
-    title: "Background Senja & Splash Art Latar Cerita",
-    category: "splash",
-    tags: ["splash-art", "vtuber"],
+    title: "Latar Senja & Splash Art Sampul Cerita",
+    category: "ilustrasi",
+    categoryLabel: "Ilustrasi Karakter",
+    formatSpec: "PNG 4K + File Latar Terpisah",
+    canvasSpec: "3840 × 2160 px",
+    tags: ["splash-art", "latar", "vtuber"],
     price: 650_000,
     slotStatus: "WAITLIST",
     openSlots: 0,
     deliveryDays: 10,
     revisions: 2,
     orderIndex: 5,
-    artVariant: "twilight-ridge",
+    swatchBg: "linear-gradient(150deg, #2D3D35 0%, #4E6A5C 58%, #1B2520 100%)",
+    swatchAccent: "#D4E8DC",
   },
   {
     id: "k-06",
     creatorId: "maya",
     title: "Paket 6 Emote Ekspresi Stream & Discord",
     category: "emote",
+    categoryLabel: "Emote & Stream",
+    formatSpec: "6x PNG 500/112/56/28 px",
+    canvasSpec: "500 × 500 px",
     tags: ["emote", "vtuber", "chibi"],
     price: 380_000,
     slotStatus: "OPEN",
@@ -199,95 +211,54 @@ const COMMISSIONS: CommissionItem[] = [
     deliveryDays: 7,
     revisions: 2,
     orderIndex: 6,
-    artVariant: "emote-pack",
+    swatchBg: "linear-gradient(150deg, #4B3529 0%, #865A3D 58%, #2A1E17 100%)",
+    swatchAccent: "#F3D9BC",
   },
   {
     id: "k-07",
     creatorId: "senja",
     title: "Chibi Couple Akrilik & Stiker Komunitas",
-    category: "stream",
-    tags: ["chibi", "oc"],
+    category: "emote",
+    categoryLabel: "Emote & Stream",
+    formatSpec: "PNG Siap Potong + Garis Die-Cut",
+    canvasSpec: "2000 × 2000 px",
+    tags: ["chibi", "stiker", "oc"],
     price: 220_000,
     slotStatus: "OPEN",
     openSlots: 3,
     deliveryDays: 5,
     revisions: 2,
     orderIndex: 7,
-    artVariant: "chibi-duo",
+    swatchBg: "linear-gradient(150deg, #472D36 0%, #7F4E5E 58%, #28191E 100%)",
+    swatchAccent: "#F1CFD9",
   },
   {
     id: "k-08",
     creatorId: "damar",
     title: "Sketsa Bust-Up Sepia & Studi Ekspresi Karakter",
     category: "sketsa",
-    tags: ["lineart", "oc", "monokrom"],
+    categoryLabel: "Sketsa & Lineart",
+    formatSpec: "PNG Tekstur Kertas + Transparan",
+    canvasSpec: "2000 × 2400 px",
+    tags: ["lineart", "oc", "sketsa"],
     price: 150_000,
     slotStatus: "OPEN",
     openSlots: 3,
     deliveryDays: 4,
     revisions: 2,
     orderIndex: 8,
-    artVariant: "sepia-lineart",
+    swatchBg: "linear-gradient(150deg, #3D332B 0%, #6E5D4E 58%, #221C18 100%)",
+    swatchAccent: "#EAE0D2",
   },
 ];
 
-const CATEGORIES: {
-  id: CategoryId;
-  label: string;
-  dotGradient: string;
-}[] = [
-  {
-    id: "all",
-    label: "Semua Kategori",
-    dotGradient: "from-[#C87D64] to-[#8F352C]",
-  },
-  {
-    id: "ilustrasi",
-    label: "Ilustrasi Karakter",
-    dotGradient: "from-[#D99B78] to-[#9E4738]",
-  },
-  {
-    id: "avatar2d",
-    label: "Avatar 2D & VTuber",
-    dotGradient: "from-[#7BA7C2] to-[#2B4C63]",
-  },
-  {
-    id: "emote",
-    label: "Emote + Badge",
-    dotGradient: "from-[#D4A76A] to-[#8C5E32]",
-  },
-  {
-    id: "stream",
-    label: "Aset Stream & Chibi",
-    dotGradient: "from-[#C98E88] to-[#7D4346]",
-  },
-  {
-    id: "splash",
-    label: "Splash Art & Latar",
-    dotGradient: "from-[#88A894] to-[#3B5949]",
-  },
-  {
-    id: "nusantara",
-    label: "Motif Nusantara",
-    dotGradient: "from-[#C9965B] to-[#734822]",
-  },
-  {
-    id: "sketsa",
-    label: "Sketsa & Lineart",
-    dotGradient: "from-[#B5A89A] to-[#594E45]",
-  },
-];
-
-const TAG_PILLS = [
-  "semua",
-  "oc",
-  "vtuber",
-  "monokrom",
-  "chibi",
-  "nusantara",
-  "splash-art",
-  "emote",
-  "lineart",
+const CATEGORIES: { id: CategoryId; label: string }[] = [
+  { id: "all", label: "Semua kategori" },
+  { id: "ilustrasi", label: "Ilustrasi karakter" },
+  { id: "avatar2d", label: "Avatar 2D & VTuber" },
+  { id: "emote", label: "Emote & stream" },
+  { id: "nusantara", label: "Motif Nusantara" },
+  { id: "sketsa", label: "Sketsa & lineart" },
 ];
 
 const LICENSE_OPTIONS: Record<
@@ -300,383 +271,84 @@ const LICENSE_OPTIONS: Record<
     note: "Penggunaan pribadi non-komersial",
   },
   commercial: {
-    label: "Komersial",
+    label: "Komersial Standar",
     extra: 250_000,
-    note: "Stream monetisasi, VTuber, & produk UMKM",
+    note: "Monetisasi kanal, atribut VTuber, dan kemasan UMKM",
   },
   exclusive: {
-    label: "Eksklusif",
+    label: "Eksklusif / Buyout",
     extra: 1_200_000,
-    note: "Hak pakai komersial eksklusif (UU HC No. 28/2014)",
+    note: "Hak pakai komersial eksklusif (hak moral tetap milik pencipta, UU HC No. 28/2014)",
   },
 };
 
 function formatIdr(amount: number): string {
-  return `IDR ${Math.round(amount).toLocaleString("id-ID")}`;
+  return `Rp${Math.round(amount).toLocaleString("id-ID")}`;
 }
 
-function VerifiedShield({ className = "" }: { className?: string }) {
+/**
+ * Bingkai pratinjau spesimen layanan bergaya kartu studio kertas Nusantara.
+ * Sengaja menampilkan spesifikasi kanvas & format nyata (tanpa gambar AI atau vektor karakter palsu).
+ */
+function CommissionSpecFrame({ item }: { item: CommissionItem }) {
   return (
-    <span
-      title="Kreator Terverifikasi Human-Made"
-      aria-label="Terverifikasi Human-Made"
-      className={[
-        "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/30 bg-[#2B6E44] text-[#FAF6F0] shadow-sm",
-        className,
-      ].join(" ")}
+    <div
+      className="relative flex aspect-[16/10] flex-col justify-between overflow-hidden rounded-xl p-3.5 text-[#FAF6F0]"
+      style={{ background: item.swatchBg }}
     >
-      <svg
-        width="12"
-        height="12"
-        viewBox="0 0 16 16"
-        fill="none"
+      {/* Bingkai garis tipis editorial studio */}
+      <div
         aria-hidden="true"
-      >
-        <path
-          d="M8 1.8L13 3.8V7.8C13 11 10.8 13.4 8 14.4C5.2 13.4 3 11 3 7.8V3.8L8 1.8Z"
-          stroke="currentColor"
-          strokeWidth="1.6"
-        />
-        <path
-          d="M5.6 8.1L7.3 9.8L10.6 6.4"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </span>
-  );
-}
+        className="pointer-events-none absolute inset-2 rounded-lg border border-white/15"
+      />
 
-function ArtworkCanvas({
-  variant,
-  title,
-  aspect = "portrait",
-}: {
-  variant: CommissionItem["artVariant"];
-  title: string;
-  aspect?: "portrait" | "landscape";
-}) {
-  const isPortrait = aspect === "portrait";
-  const w = isPortrait ? 360 : 420;
-  const h = isPortrait ? 460 : 280;
+      <div className="relative z-10 flex items-center justify-between gap-2">
+        <span
+          className={[
+            "rounded-md px-2 py-0.5 font-mono text-[11px] font-bold tracking-wide",
+            item.slotStatus === "OPEN"
+              ? "bg-[#215C38] text-[#FAF6F0]"
+              : "bg-[#5C4428] text-[#FAF6F0]",
+          ].join(" ")}
+        >
+          {item.slotStatus === "OPEN"
+            ? `BUKA · ${item.openSlots} slot`
+            : "WAITLIST"}
+        </span>
+        <span className="font-mono text-[11px] text-[#FAF6F0]/80">
+          {item.canvasSpec}
+        </span>
+      </div>
 
-  return (
-    <svg
-      viewBox={`0 0 ${w} ${h}`}
-      width={w}
-      height={h}
-      role="img"
-      aria-label={`Pratinjau contoh kanvas: ${title}`}
-      className={[
-        "block h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]",
-        isPortrait ? "aspect-[3/4]" : "aspect-[15/10]",
-      ].join(" ")}
-    >
-      {variant === "rose-alchemist" ? (
-        <g>
-          <defs>
-            <linearGradient id={`ra-${aspect}`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#6D3B47" />
-              <stop offset="52%" stopColor="#C47D7F" />
-              <stop offset="100%" stopColor="#2F2127" />
-            </linearGradient>
-          </defs>
-          <rect width={w} height={h} fill={`url(#ra-${aspect})`} />
-          <circle
-            cx={w * 0.68}
-            cy={h * 0.28}
-            r={w * 0.34}
-            fill="#F7D6C4"
-            fillOpacity="0.28"
-          />
-          {/* Stylized character silhouette & warm lighting */}
-          <path
-            d={`M${w * 0.16} ${h} C${w * 0.2} ${h * 0.66}, ${w * 0.36} ${
-              h * 0.54
-            }, ${w * 0.52} ${h * 0.54} C${w * 0.7} ${h * 0.54}, ${w * 0.84} ${
-              h * 0.68
-            }, ${w * 0.88} ${h} Z`}
-            fill="#332026"
-          />
-          <circle cx={w * 0.52} cy={h * 0.38} r={w * 0.19} fill="#F2D7C9" />
-          <path
-            d={`M${w * 0.3} ${h * 0.42} C${w * 0.28} ${h * 0.18}, ${w * 0.74} ${
-              h * 0.16
-            }, ${w * 0.76} ${h * 0.45} C${w * 0.68} ${h * 0.31}, ${w * 0.38} ${
-              h * 0.3
-            }, ${w * 0.3} ${h * 0.42} Z`}
-            fill="#9E4856"
-          />
-          <rect
-            x={w * 0.64}
-            y={h * 0.54}
-            width={w * 0.14}
-            height={h * 0.24}
-            rx="14"
-            transform={`rotate(-16 ${w * 0.7} ${h * 0.65})`}
-            fill="#F7C5B8"
-            fillOpacity="0.82"
-            stroke="#FFF4EC"
-            strokeWidth="2"
-          />
-        </g>
-      ) : null}
-
-      {variant === "crimson-ink" ? (
-        <g>
-          <rect width={w} height={h} fill="#ECE7E1" />
-          {/* Dynamic diagonal crimson ink slash */}
-          <path
-            d={`M0 ${h * 0.3} L${w} ${h * 0.04} L${w} ${h * 0.22} L0 ${
-              h * 0.48
-            } Z`}
-            fill="#9E2A2B"
-          />
-          <path
-            d={`M0 ${h * 0.76} L${w} ${h * 0.54} L${w} ${h} L0 ${h} Z`}
-            fill="#1D1B1E"
-          />
-          <circle
-            cx={w * 0.52}
-            cy={h * 0.42}
-            r={w * 0.22}
-            fill="#272428"
-          />
-          <circle
-            cx={w * 0.52}
-            cy={h * 0.42}
-            r={w * 0.16}
-            fill="#DFD8CF"
-          />
-          <path
-            d={`M${w * 0.22} ${h} L${w * 0.38} ${h * 0.58} L${w * 0.68} ${
-              h * 0.58
-            } L${w * 0.82} ${h} Z`}
-            fill="#161517"
-            stroke="#9E2A2B"
-            strokeWidth="3"
-          />
-        </g>
-      ) : null}
-
-      {variant === "vtuber-sheet" ? (
-        <g>
-          <defs>
-            <linearGradient id={`vt-${aspect}`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#2A3E4C" />
-              <stop offset="100%" stopColor="#1B252E" />
-            </linearGradient>
-          </defs>
-          <rect width={w} height={h} fill={`url(#vt-${aspect})`} />
-          <rect
-            x={w * 0.08}
-            y={h * 0.08}
-            width={w * 0.84}
-            height={h * 0.84}
-            rx="16"
-            fill="none"
-            stroke="#84BCE0"
-            strokeOpacity="0.35"
-            strokeDasharray="6 6"
-          />
-          <circle cx={w * 0.42} cy={h * 0.36} r={w * 0.17} fill="#EBD8C8" />
-          <path
-            d={`M${w * 0.22} ${h * 0.88} C${w * 0.25} ${h * 0.58}, ${
-              w * 0.59
-            } ${h * 0.58}, ${w * 0.62} ${h * 0.88} Z`}
-            fill="#567C94"
-          />
-          {/* Expression reference circles on right */}
-          <circle cx={w * 0.76} cy={h * 0.28} r={w * 0.08} fill="#D98B72" />
-          <circle cx={w * 0.76} cy={h * 0.48} r={w * 0.08} fill="#84BCE0" />
-          <circle cx={w * 0.76} cy={h * 0.68} r={w * 0.08} fill="#C9B28B" />
-        </g>
-      ) : null}
-
-      {variant === "soga-mandala" ? (
-        <g>
-          <defs>
-            <linearGradient id={`sm-${aspect}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3B2722" />
-              <stop offset="100%" stopColor="#1E1716" />
-            </linearGradient>
-          </defs>
-          <rect width={w} height={h} fill={`url(#sm-${aspect})`} />
-          <circle
-            cx={w * 0.5}
-            cy={h * 0.44}
-            r={w * 0.34}
-            fill="none"
-            stroke="#D99B6C"
-            strokeOpacity="0.55"
-            strokeWidth="2"
-          />
-          <circle
-            cx={w * 0.5}
-            cy={h * 0.44}
-            r={w * 0.25}
-            fill="none"
-            stroke="#D99B6C"
-            strokeOpacity="0.4"
-            strokeDasharray="5 5"
-            strokeWidth="1.5"
-          />
-          <path
-            d={`M${w * 0.5} ${h * 0.14} L${w * 0.6} ${h * 0.36} L${w * 0.84} ${
-              h * 0.44
-            } L${w * 0.6} ${h * 0.52} L${w * 0.5} ${h * 0.74} L${w * 0.4} ${
-              h * 0.52
-            } L${w * 0.16} ${h * 0.44} L${w * 0.4} ${h * 0.36} Z`}
-            fill="#B5543F"
-            fillOpacity="0.55"
-            stroke="#F0C9A6"
-            strokeWidth="1.8"
-          />
-        </g>
-      ) : null}
-
-      {variant === "twilight-ridge" ? (
-        <g>
-          <defs>
-            <linearGradient id={`tr-${aspect}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#4A3839" />
-              <stop offset="55%" stopColor="#B87A5E" />
-              <stop offset="100%" stopColor="#261E1D" />
-            </linearGradient>
-          </defs>
-          <rect width={w} height={h} fill={`url(#tr-${aspect})`} />
-          <circle cx={w * 0.66} cy={h * 0.34} r={w * 0.14} fill="#FAD9B8" fillOpacity="0.82" />
-          <path
-            d={`M0 ${h * 0.64} L${w * 0.3} ${h * 0.46} L${w * 0.58} ${
-              h * 0.58
-            } L${w * 0.82} ${h * 0.42} L${w} ${h * 0.54} V${h} H0 Z`}
-            fill="#3B2B28"
-          />
-          <path
-            d={`M0 ${h * 0.76} L${w * 0.42} ${h * 0.62} L${w * 0.76} ${
-              h * 0.72
-            } L${w} ${h * 0.64} V${h} H0 Z`}
-            fill="#211817"
-          />
-        </g>
-      ) : null}
-
-      {variant === "emote-pack" ? (
-        <g>
-          <rect width={w} height={h} fill="#362D2A" />
-          {[0, 1, 2, 3].map((i) => {
-            const col = i % 2;
-            const row = Math.floor(i / 2);
-            const boxW = w * 0.34;
-            const x = w * 0.12 + col * (boxW + w * 0.08);
-            const y = h * 0.16 + row * (boxW + h * 0.07);
-            return (
-              <g key={i}>
-                <rect
-                  x={x}
-                  y={y}
-                  width={boxW}
-                  height={boxW}
-                  rx="20"
-                  fill="#FAF4EC"
-                  fillOpacity="0.14"
-                  stroke="#FAF4EC"
-                  strokeOpacity="0.3"
-                />
-                <circle
-                  cx={x + boxW / 2}
-                  cy={y + boxW / 2}
-                  r={boxW * 0.31}
-                  fill={i % 2 === 0 ? "#D68269" : "#7CB3D6"}
-                />
-              </g>
-            );
-          })}
-        </g>
-      ) : null}
-
-      {variant === "chibi-duo" ? (
-        <g>
-          <defs>
-            <linearGradient id={`cd-${aspect}`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#DEC8B4" />
-              <stop offset="100%" stopColor="#B88E76" />
-            </linearGradient>
-          </defs>
-          <rect width={w} height={h} fill={`url(#cd-${aspect})`} />
-          <circle cx={w * 0.37} cy={h * 0.42} r={w * 0.15} fill="#5C3B33" />
-          <rect
-            x={w * 0.26}
-            y={h * 0.56}
-            width={w * 0.22}
-            height={h * 0.24}
-            rx="22"
-            fill="#9B3E34"
-          />
-          <circle cx={w * 0.65} cy={h * 0.45} r={w * 0.14} fill="#2F4654" />
-          <rect
-            x={w * 0.55}
-            y={h * 0.58}
-            width={w * 0.2}
-            height={h * 0.22}
-            rx="20"
-            fill="#436375"
-          />
-        </g>
-      ) : null}
-
-      {variant === "sepia-lineart" ? (
-        <g>
-          <rect width={w} height={h} fill="#EAE1D3" />
-          <g stroke="#3F342C" fill="none" strokeLinecap="round">
-            <circle
-              cx={w * 0.5}
-              cy={h * 0.42}
-              r={w * 0.28}
-              strokeWidth="1.5"
-              strokeDasharray="6 5"
-            />
-            <circle cx={w * 0.5} cy={h * 0.38} r={w * 0.17} strokeWidth="2.5" />
-            <path
-              d={`M${w * 0.24} ${h * 0.84} C${w * 0.3} ${h * 0.6}, ${w * 0.7} ${
-                h * 0.6
-              }, ${w * 0.76} ${h * 0.84}`}
-              strokeWidth="2.5"
-            />
-          </g>
-        </g>
-      ) : null}
-    </svg>
+      <div className="relative z-10 mt-auto">
+        <span
+          className="block font-mono text-[10px] tracking-wider uppercase"
+          style={{ color: item.swatchAccent }}
+        >
+          {item.categoryLabel}
+        </span>
+        <span className="mt-0.5 block text-xs font-medium text-[#FAF6F0]/90">
+          {item.formatSpec}
+        </span>
+      </div>
+    </div>
   );
 }
 
 export function KreiyaMarketplaceHome() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<CategoryId>("all");
-  const [selectedTag, setSelectedTag] = useState<string>("semua");
   const [sortMode, setSortMode] = useState<SortMode>("popular");
   const [openOnly, setOpenOnly] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
-  const [viewState, setViewState] = useState<ViewState>("ready");
   const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
 
-  // Modals
   const [activeListing, setActiveListing] = useState<CommissionItem | null>(
     null
   );
   const [licenseChoice, setLicenseChoice] = useState<LicenseChoice>("personal");
-  const [briefNotice, setBriefNotice] = useState<string | null>(null);
-
   const [escrowGuideOpen, setEscrowGuideOpen] = useState(false);
-  const [creatorModalOpen, setCreatorModalOpen] = useState(false);
-  const [creatorHandleInput, setCreatorHandleInput] = useState("");
-  const [creatorFormState, setCreatorFormState] = useState<{
-    error?: string;
-    ok?: string;
-  }>({});
 
   const savedCount = Object.values(savedIds).filter(Boolean).length;
 
@@ -684,20 +356,12 @@ export function KreiyaMarketplaceHome() {
     setSavedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const featuredServices = useMemo(
-    () => COMMISSIONS.filter((c) => c.featuredRow),
-    []
-  );
-
-  const filteredDiscovery = useMemo(() => {
+  const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
     const base = COMMISSIONS.filter((item) => {
       const creator = CREATORS[item.creatorId];
       if (selectedCategory !== "all" && item.category !== selectedCategory) {
-        return false;
-      }
-      if (selectedTag !== "semua" && !item.tags.includes(selectedTag)) {
         return false;
       }
       if (openOnly && item.slotStatus !== "OPEN") {
@@ -711,7 +375,7 @@ export function KreiyaMarketplaceHome() {
       }
       if (q) {
         const text =
-          `${item.title} ${creator.name} ${creator.handle} ${item.tags.join(" ")}`.toLowerCase();
+          `${item.title} ${creator.name} ${creator.handle} ${item.categoryLabel} ${item.tags.join(" ")}`.toLowerCase();
         if (!text.includes(q)) return false;
       }
       return true;
@@ -720,14 +384,13 @@ export function KreiyaMarketplaceHome() {
     if (sortMode === "latest") {
       return [...base].sort((a, b) => b.orderIndex - a.orderIndex);
     }
-    if (sortMode === "random") {
+    if (sortMode === "price_asc") {
       return [...base].sort((a, b) => a.price - b.price);
     }
     return base;
   }, [
     searchQuery,
     selectedCategory,
-    selectedTag,
     openOnly,
     verifiedOnly,
     savedOnly,
@@ -735,29 +398,19 @@ export function KreiyaMarketplaceHome() {
     sortMode,
   ]);
 
+  const hasActiveFilters =
+    selectedCategory !== "all" ||
+    openOnly ||
+    verifiedOnly ||
+    savedOnly ||
+    searchQuery.trim().length > 0;
+
   const resetFilters = () => {
     setSearchQuery("");
     setSelectedCategory("all");
-    setSelectedTag("semua");
     setOpenOnly(false);
     setVerifiedOnly(false);
     setSavedOnly(false);
-    setViewState("ready");
-  };
-
-  const handleCreatorSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleaned = creatorHandleInput.trim();
-    if (!/^@[a-z0-9._]{3,20}$/.test(cleaned)) {
-      setCreatorFormState({
-        error:
-          "Awali dengan @ diikuti 3 sampai 20 huruf kecil atau angka (contoh: @arasati).",
-      });
-      return;
-    }
-    setCreatorFormState({
-      ok: `Handle ${cleaned} tersedia untuk pendaftaran Studio Kreator.`,
-    });
   };
 
   const activeSubtotal = activeListing
@@ -770,65 +423,45 @@ export function KreiyaMarketplaceHome() {
 
   return (
     <div className="relative min-h-dvh overflow-x-clip text-ink">
-      {/* Ambient Luminous Orbs for Liquid Glass Optical Refraction */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
-      >
-        <div
-          className="kreiya-ambient-orb absolute -top-28 -left-24 h-[26rem] w-[26rem] rounded-full opacity-35 blur-[110px]"
-          style={{ background: "var(--accent-soga)" }}
-        />
-        <div
-          className="kreiya-ambient-orb absolute top-1/4 -right-28 h-[24rem] w-[24rem] rounded-full opacity-25 blur-[120px]"
-          style={{
-            background: "var(--core-tarum)",
-            animationDelay: "-6s",
-          }}
-        />
-        <div
-          className="kreiya-ambient-orb absolute -bottom-32 left-1/3 h-[22rem] w-[22rem] rounded-full opacity-20 blur-[110px]"
-          style={{
-            background: "var(--accent-soga)",
-            animationDelay: "-11s",
-          }}
-        />
-      </div>
-
-      {/* VGen-inspired Floating Frosted Glass Navbar */}
       <GlassNavBar
         savedCount={savedCount}
         showingSavedOnly={savedOnly}
         onFilterSavedOnly={() => {
           setSavedOnly((prev) => !prev);
           document
-            .getElementById("eksplorasi-karya")
+            .getElementById("katalog-komisi")
             ?.scrollIntoView({ behavior: "smooth" });
-        }}
-        onOpenBecomeCreator={() => {
-          setCreatorFormState({});
-          setCreatorModalOpen(true);
         }}
         onOpenEscrowGuide={() => setEscrowGuideOpen(true)}
       />
 
       <main
         id="konten-utama"
-        className="mx-auto max-w-7xl px-3 pt-6 pb-16 sm:px-6 sm:pt-8"
+        className="mx-auto max-w-7xl px-3 pt-8 pb-16 sm:px-6 sm:pt-10"
       >
-        {/* 1. VGEN HERO: Split Heading + Search Bar, followed by 3 Horizontal Showcase Glass Cards */}
-        <section aria-labelledby="judul-hero">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+        {/* 1. Editorial Split Hero + Real Order-Flow Liquid Glass Card */}
+        <section
+          aria-labelledby="judul-hero"
+          className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12"
+        >
+          <div className="lg:col-span-7">
             <h1
               id="judul-hero"
-              className="m-0 font-serif text-[clamp(1.75rem,3.6vw,2.65rem)] leading-[1.15] font-bold tracking-tight text-ink"
+              className="m-0 font-serif text-[clamp(2rem,4vw,3.15rem)] leading-[1.12] font-bold tracking-tight text-ink"
             >
-              Demi karya asli tangan manusia
+              Komisi seni karya tangan manusia Indonesia
             </h1>
+            <p className="mt-4 mb-0 max-w-xl text-sm leading-relaxed text-ink-muted sm:text-base">
+              Pesan ilustrasi, aset VTuber, dan karya bertema Nusantara langsung
+              ke kreator terverifikasi. Pembayaran ditahan di escrow Midtrans
+              secara bertahap dengan kontrak lisensi sesuai UU Hak Cipta No.
+              28/2014.
+            </p>
 
-            <search className="relative w-full md:max-w-md">
+            {/* Pencarian Katalog Utama */}
+            <search className="relative mt-6 max-w-xl">
               <label htmlFor="cari-utama" className="sr-only">
-                Cari layanan komisi, tag, atau kreator
+                Cari layanan komisi, kategori, atau kreator
               </label>
               <svg
                 width="17"
@@ -836,7 +469,7 @@ export function KreiyaMarketplaceHome() {
                 viewBox="0 0 16 16"
                 fill="none"
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-muted"
+                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-muted"
               >
                 <circle
                   cx="7"
@@ -856,586 +489,296 @@ export function KreiyaMarketplaceHome() {
                 id="cari-utama"
                 type="search"
                 value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  if (viewState !== "ready") setViewState("ready");
-                }}
-                placeholder="Cari layanan komisi, tag, atau kreator..."
-                className="kreiya-liquid-glass min-h-12 w-full rounded-glass-bar pr-10 pl-11 text-sm text-ink placeholder:text-ink-muted"
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari ilustrasi, Live2D, emote, atau @kreator..."
+                className="kreiya-liquid-glass min-h-12 w-full rounded-control pr-10 pl-10 text-sm text-ink placeholder:text-ink-muted"
               />
               {searchQuery ? (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
                   aria-label="Bersihkan pencarian"
-                  className="absolute top-1/2 right-2.5 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted hover:bg-subtle/80 hover:text-ink"
+                  className="absolute top-1/2 right-2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-ink-muted hover:bg-subtle/80 hover:text-ink"
                 >
                   ×
                 </button>
               ) : null}
             </search>
+
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Link
+                href="/explore"
+                className="kreiya-glossy-soga inline-flex min-h-11 items-center rounded-control px-5 text-sm font-semibold text-soga-ink no-underline"
+              >
+                Buka katalog lengkap
+              </Link>
+              <button
+                type="button"
+                onClick={() => setEscrowGuideOpen(true)}
+                className="kreiya-glass-control inline-flex min-h-11 items-center rounded-control px-4 text-sm font-semibold text-ink hover:bg-subtle/80"
+              >
+                Cara kerja escrow bertahap
+              </button>
+            </div>
           </div>
 
-          {/* VGen 3-Up Rounded Artwork Value-Prop Showcase Cards with Liquid Glass Overlays */}
-          <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
-            {/* Showcase Card 1 */}
-            <article className="group relative min-h-[14.5rem] overflow-hidden rounded-3xl border border-white/20 shadow-[0_16px_38px_-12px_rgba(24,16,12,0.26)]">
-              <div className="absolute inset-0">
-                <ArtworkCanvas
-                  variant="rose-alchemist"
-                  title="Dibuat untuk kreator"
-                  aspect="landscape"
-                />
-              </div>
-              <span className="kreiya-hero-glass absolute top-3 right-3 rounded-glass-bar px-3 py-1 text-xs font-semibold text-[#FAF6F0]">
-                @arasati · Contoh
-              </span>
-              <div className="kreiya-hero-glass absolute right-3 bottom-3 left-3 rounded-2xl p-4">
-                <h2 className="m-0 font-serif text-lg font-bold text-[#FAF6F0]">
-                  Dibuat untuk kreator
-                </h2>
-                <p className="mt-1 mb-0 text-xs leading-relaxed text-[#EAE0D5]">
-                  Kelola slot komisi, persetujuan sketsa, dan pencairan Midtrans
-                  dalam satu ruang kerja.
+          {/* Kartu Pratinjau Transaksi Nyata (Liquid Glass Centerpiece) */}
+          <LiquidGlassPanel
+            as="aside"
+            variant="panel"
+            aria-label="Ringkasan mekanisme transaksi Kreiya"
+            className="rounded-card p-5 lg:col-span-5"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-hairline pb-3">
+              <div>
+                <p className="m-0 font-serif text-base font-bold text-ink">
+                  Contoh Alur Escrow Kreiya
+                </p>
+                <p className="mt-0.5 mb-0 text-xs text-ink-muted">
+                  Layanan @arasati · Lisensi Komersial Standar
                 </p>
               </div>
-            </article>
+              <StatusSeal tone="open" label="2 slot buka" />
+            </div>
 
-            {/* Showcase Card 2 */}
-            <article className="group relative min-h-[14.5rem] overflow-hidden rounded-3xl border border-white/20 shadow-[0_16px_38px_-12px_rgba(24,16,12,0.26)]">
-              <div className="absolute inset-0">
-                <ArtworkCanvas
-                  variant="crimson-ink"
-                  title="Tanpa Generative AI"
-                  aspect="landscape"
-                />
+            <dl className="m-0 mt-4 flex flex-col gap-2.5 text-xs">
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-ink-muted">Milestone 1 (Sketsa)</dt>
+                <dd className="m-0 font-mono font-semibold text-ink">
+                  30% cair · kunci anti-ghosting
+                </dd>
               </div>
-              <span className="kreiya-hero-glass absolute top-3 right-3 rounded-glass-bar px-3 py-1 text-xs font-semibold text-[#FAF6F0]">
-                @damar.garis · Contoh
-              </span>
-              <div className="kreiya-hero-glass absolute right-3 bottom-3 left-3 rounded-2xl p-4">
-                <h2 className="m-0 font-serif text-lg font-bold text-[#FAF6F0]">
-                  100% Tanpa Generative AI
-                </h2>
-                <p className="mt-1 mb-0 text-xs leading-relaxed text-[#EAE0D5]">
-                  Kreator ber-badge melewati verifikasi bukti proses asli dan
-                  perlindungan anti-scraping AI.
-                </p>
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-ink-muted">Milestone 2 (Lineart &amp; Warna)</dt>
+                <dd className="m-0 font-mono font-semibold text-ink">
+                  30% cair · maks. 2x revisi
+                </dd>
               </div>
-            </article>
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-ink-muted">Milestone 3 (Final + Bukti Proses)</dt>
+                <dd className="m-0 font-mono font-semibold text-ink">
+                  40% cair · PDF Lisensi SHA-256
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 border-t border-hairline pt-2.5">
+                <dt className="text-ink-muted">Biaya layanan pembeli</dt>
+                <dd className="m-0 font-mono font-semibold text-tarum">
+                  3% (min. Rp3.000) + MDR aktual
+                </dd>
+              </div>
+            </dl>
 
-            {/* Showcase Card 3 */}
-            <article className="group relative min-h-[14.5rem] overflow-hidden rounded-3xl border border-white/20 shadow-[0_16px_38px_-12px_rgba(24,16,12,0.26)]">
-              <div className="absolute inset-0">
-                <ArtworkCanvas
-                  variant="twilight-ridge"
-                  title="Escrow & Privasi Terjaga"
-                  aspect="landscape"
-                />
-              </div>
-              <span className="kreiya-hero-glass absolute top-3 right-3 rounded-glass-bar px-3 py-1 text-xs font-semibold text-[#FAF6F0]">
-                @rupa.lokal · Contoh
-              </span>
-              <div className="kreiya-hero-glass absolute right-3 bottom-3 left-3 flex items-end justify-between gap-2 rounded-2xl p-4">
-                <div>
-                  <h2 className="m-0 font-serif text-lg font-bold text-[#FAF6F0]">
-                    Escrow & Lisensi HKI
-                  </h2>
-                  <p className="mt-1 mb-0 text-xs leading-relaxed text-[#EAE0D5]">
-                    Dana aman bertahap dengan sertifikat hak pakai resmi.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setEscrowGuideOpen(true)}
-                  className="shrink-0 rounded-glass-bar border border-[#FAF6F0]/40 bg-[#FAF6F0]/16 px-3 py-2 text-xs font-bold text-[#FAF6F0] hover:bg-[#FAF6F0]/25"
-                >
-                  Pelajari
-                </button>
-              </div>
-            </article>
-          </div>
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-hairline pt-4">
+              <Link
+                href="/brief/k-01"
+                className="kreiya-glossy-soga inline-flex min-h-11 flex-1 items-center justify-center rounded-control px-3.5 text-xs font-semibold text-soga-ink no-underline"
+              >
+                Coba form brief
+              </Link>
+              <Link
+                href="/orders/KRY-2026-001"
+                className="kreiya-glass-control inline-flex min-h-11 flex-1 items-center justify-center rounded-control px-3.5 text-xs font-semibold text-ink no-underline hover:bg-subtle/80"
+              >
+                Lihat workspace order
+              </Link>
+            </div>
+          </LiquidGlassPanel>
         </section>
 
-        {/* 2. VGEN CATEGORY ICON-PILLS ROW */}
-        <section aria-label="Kategori layanan komisi" className="mt-8">
-          <div className="flex items-center gap-2.5 overflow-x-auto pb-2">
-            {CATEGORIES.map((cat) => {
-              const active = selectedCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    setSelectedCategory(cat.id);
-                    setViewState("ready");
-                  }}
-                  className={[
-                    "inline-flex min-h-12 shrink-0 items-center gap-2.5 rounded-glass-bar pr-4 pl-2 text-xs font-bold whitespace-nowrap transition-all duration-150 sm:text-sm",
-                    active
-                      ? "kreiya-glossy-soga text-soga-ink"
-                      : "kreiya-liquid-glass text-ink hover:-translate-y-0.5",
-                  ].join(" ")}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={[
-                      "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br shadow-inner",
-                      cat.dotGradient,
-                    ].join(" ")}
-                  >
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#FAF6F0]/85" />
-                  </span>
-                  <span>{cat.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 3. VGEN CURATED HORIZONTAL COMMISSION SERVICES ROW */}
+        {/* 2. Katalog Komisi Tunggal yang Ringkas & Fokus (tanpa duplikasi grid) */}
         <section
-          id="layanan-pilihan"
-          aria-labelledby="judul-pilihan"
-          className="mt-9"
+          id="katalog-komisi"
+          aria-labelledby="judul-katalog"
+          className="mt-12"
         >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
               <h2
-                id="judul-pilihan"
+                id="judul-katalog"
                 className="m-0 font-serif text-xl font-bold text-ink sm:text-2xl"
               >
-                Layanan komisi pilihan
+                Katalog komisi aktif
               </h2>
-              <span className="kreiya-glass-control rounded-glass-bar px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
-                Contoh etalase
-              </span>
-            </div>
-            <a
-              href="#eksplorasi-karya"
-              className="kreiya-glass-control inline-flex min-h-11 items-center rounded-glass-bar px-4 text-xs font-bold text-ink no-underline hover:bg-subtle/80"
-            >
-              Lihat semua di feed
-            </a>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {featuredServices.map((item) => {
-              const creator = CREATORS[item.creatorId];
-              const isSaved = Boolean(savedIds[item.id]);
-
-              return (
-                <SurfaceCard
-                  key={item.id}
-                  as="article"
-                  className="group flex flex-col overflow-hidden p-2 transition-transform duration-150 hover:-translate-y-0.5"
-                >
-                  <div className="relative overflow-hidden rounded-xl">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveListing(item);
-                        setLicenseChoice("personal");
-                        setBriefNotice(null);
-                      }}
-                      aria-label={`Lihat rincian ${item.title}`}
-                      className="block w-full border-0 bg-transparent p-0 text-left"
-                    >
-                      <ArtworkCanvas
-                        variant={item.artVariant}
-                        title={item.title}
-                        aspect="landscape"
-                      />
-                    </button>
-
-                    {/* Top-Left VGen OPEN Pill + Verified Shield */}
-                    <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                      <span className="rounded-glass-bar border border-white/30 bg-[#2B6E44] px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wide text-[#FAF6F0] shadow-sm">
-                        {item.slotStatus}
-                      </span>
-                      {creator.verified ? <VerifiedShield /> : null}
-                    </div>
-
-                    {/* Top-Right Frosted Bookmark Button */}
-                    <button
-                      type="button"
-                      aria-pressed={isSaved}
-                      aria-label={
-                        isSaved
-                          ? `Hapus ${item.title} dari simpanan`
-                          : `Simpan ${item.title}`
-                      }
-                      onClick={() => toggleBookmark(item.id)}
-                      className="kreiya-liquid-glass absolute top-2 right-2 inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl text-ink hover:bg-surface"
-                    >
-                      <svg
-                        width="15"
-                        height="15"
-                        viewBox="0 0 16 16"
-                        fill={isSaved ? "var(--accent-soga)" : "none"}
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M4 2.75H12V13.5L8 10.6L4 13.5V2.75Z"
-                          stroke={
-                            isSaved ? "var(--accent-soga)" : "currentColor"
-                          }
-                          strokeWidth="1.6"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </button>
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between px-1.5 pt-2.5 pb-1">
-                    <h3 className="m-0 text-sm leading-snug font-bold text-ink">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveListing(item);
-                          setLicenseChoice("personal");
-                          setBriefNotice(null);
-                        }}
-                        className="line-clamp-2 min-h-11 w-full text-left font-bold text-ink hover:text-soga"
-                      >
-                        {item.title}
-                      </button>
-                    </h3>
-
-                    <div className="mt-2 flex items-center justify-between gap-2 border-t border-hairline pt-2">
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        <span
-                          aria-hidden="true"
-                          className={[
-                            "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
-                            creator.badgeColor,
-                          ].join(" ")}
-                        >
-                          {creator.initials}
-                        </span>
-                        <span className="truncate text-xs font-semibold text-ink-muted">
-                          {creator.handle}
-                        </span>
-                      </div>
-                      <span className="shrink-0 font-mono text-xs font-bold text-ink">
-                        {formatIdr(item.price)}+
-                      </span>
-                    </div>
-                  </div>
-                </SurfaceCard>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 4. VGEN SUPPORT HUMAN ARTISTS FROSTED CALLOUT STRIP */}
-        <section aria-label="Komitmen kreator manusia" className="mt-10">
-          <GlassBar
-            rounded="sheet"
-            className="flex flex-col items-start justify-between gap-4 px-5 py-4 sm:flex-row sm:items-center sm:px-7"
-          >
-            <div>
-              <p className="m-0 font-serif text-base font-bold text-ink sm:text-lg">
-                Terima kasih sudah mendukung seniman manusia Indonesia
-              </p>
-              <p className="mt-0.5 mb-0 text-xs text-ink-muted sm:text-sm">
-                Buka etalase berbasis slot, terima pembayaran QRIS & Virtual
-                Account via escrow, dan lindungi hak cipta karyamu.
+              <p className="mt-1 mb-0 text-xs text-ink-muted">
+                Etalase contoh untuk pratinjau alur pemesanan ({filteredCatalog.length} layanan tampil).
               </p>
             </div>
-            <Button
-              variant="primary"
-              onClick={() => {
-                setCreatorFormState({});
-                setCreatorModalOpen(true);
-              }}
-              className="shrink-0 rounded-glass-bar"
-            >
-              Jadi Kreator+
-            </Button>
-          </GlassBar>
-        </section>
 
-        {/* 5. VGEN DISCOVERY FEED: Sort Tabs + Availability/Verified Toggles + Tag Strip + Tall Portrait Cards */}
-        <section
-          id="eksplorasi-karya"
-          aria-labelledby="judul-eksplorasi"
-          className="mt-11"
-        >
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2
-              id="judul-eksplorasi"
-              className="m-0 font-serif text-xl font-bold text-ink sm:text-2xl"
+            <Link
+              href="/explore"
+              className="inline-flex min-h-11 items-center rounded-control px-3 text-xs font-semibold text-soga no-underline hover:underline"
             >
-              Eksplorasi komisi ({filteredDiscovery.length})
-            </h2>
-
-            {/* Quiet state tester for R-27 resilience */}
-            <div
-              role="group"
-              aria-label="Kondisi pemuatan katalog"
-              className="flex items-center gap-1"
-            >
-              {(
-                [
-                  { id: "ready", label: "Feed" },
-                  { id: "loading", label: "Memuat" },
-                  { id: "error", label: "Galat" },
-                ] as const
-              ).map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  aria-pressed={viewState === m.id}
-                  onClick={() => setViewState(m.id)}
-                  className={[
-                    "min-h-10 rounded-glass-bar px-3 text-xs font-semibold",
-                    viewState === m.id
-                      ? "kreiya-glass-control font-bold text-ink"
-                      : "text-ink-muted hover:text-ink",
-                  ].join(" ")}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
+              Filter harga &amp; lisensi lengkap
+            </Link>
           </div>
 
-          {/* VGen Discovery Control Bar: Sort Tabs + Segmented Filter Pills */}
+          {/* Bilah Filter Frosted Glass yang Rapi (Radius Berhierarki) */}
           <GlassBar
             rounded="sheet"
-            className="flex flex-col justify-between gap-3 p-2.5 sm:rounded-glass-bar lg:flex-row lg:items-center lg:px-4"
+            className="flex flex-col gap-3 p-3 sm:p-4"
           >
             <div
               role="group"
-              aria-label="Urutan eksplorasi"
-              className="flex flex-wrap items-center gap-1"
+              aria-label="Filter kategori komisi"
+              className="flex flex-wrap items-center gap-1.5"
             >
-              {(
-                [
-                  { id: "popular", label: "Populer" },
-                  { id: "latest", label: "Terbaru" },
-                  { id: "random", label: "Harga Terendah" },
-                ] as const
-              ).map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  aria-pressed={sortMode === s.id}
-                  onClick={() => setSortMode(s.id)}
-                  className={[
-                    "min-h-11 rounded-glass-bar px-4 text-xs font-bold transition-colors sm:text-sm",
-                    sortMode === s.id
-                      ? "kreiya-glossy-soga text-soga-ink"
-                      : "text-ink hover:bg-subtle/70",
-                  ].join(" ")}
-                >
-                  {s.label}
-                </button>
-              ))}
+              {CATEGORIES.map((cat) => {
+                const active = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={[
+                      "min-h-11 rounded-control px-3.5 text-xs font-semibold transition-colors",
+                      active
+                        ? "kreiya-glossy-soga text-soga-ink"
+                        : "text-ink-muted hover:bg-subtle/70 hover:text-ink",
+                    ].join(" ")}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                aria-pressed={openOnly}
-                onClick={() => setOpenOnly(!openOnly)}
-                className={[
-                  "min-h-11 rounded-glass-bar px-3.5 text-xs font-bold transition-colors",
-                  openOnly
-                    ? "bg-[#2B6E44] text-[#FAF6F0]"
-                    : "kreiya-glass-control text-ink hover:bg-subtle/80",
-                ].join(" ")}
-              >
-                {openOnly ? "Status: OPEN Saja" : "Semua Status Slot"}
-              </button>
-
-              <button
-                type="button"
-                aria-pressed={verifiedOnly}
-                onClick={() => setVerifiedOnly(!verifiedOnly)}
-                className={[
-                  "min-h-11 rounded-glass-bar px-3.5 text-xs font-bold transition-colors",
-                  verifiedOnly
-                    ? "bg-tarum text-tarum-ink"
-                    : "kreiya-glass-control text-ink hover:bg-subtle/80",
-                ].join(" ")}
-              >
-                {verifiedOnly ? "Kreator Verified" : "Semua Kreator"}
-              </button>
-
-              {(selectedCategory !== "all" ||
-                selectedTag !== "semua" ||
-                openOnly ||
-                verifiedOnly ||
-                savedOnly ||
-                searchQuery) ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={resetFilters}
-                  className="min-h-11 rounded-glass-bar px-3 text-xs font-bold text-soga underline"
+                  aria-pressed={openOnly}
+                  onClick={() => setOpenOnly((v) => !v)}
+                  className={[
+                    "min-h-11 rounded-control px-3.5 text-xs font-semibold transition-colors",
+                    openOnly
+                      ? "bg-[#215C38] text-[#FAF6F0]"
+                      : "kreiya-glass-control text-ink hover:bg-subtle/80",
+                  ].join(" ")}
                 >
-                  Reset
+                  {openOnly ? "Hanya slot buka" : "Semua status slot"}
                 </button>
-              ) : null}
+
+                <button
+                  type="button"
+                  aria-pressed={verifiedOnly}
+                  onClick={() => setVerifiedOnly((v) => !v)}
+                  className={[
+                    "min-h-11 rounded-control px-3.5 text-xs font-semibold transition-colors",
+                    verifiedOnly
+                      ? "bg-tarum text-tarum-ink"
+                      : "kreiya-glass-control text-ink hover:bg-subtle/80",
+                  ].join(" ")}
+                >
+                  {verifiedOnly ? "Kreator terverifikasi" : "Semua kreator"}
+                </button>
+
+                {hasActiveFilters ? (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="min-h-11 rounded-control px-3 text-xs font-semibold text-soga underline"
+                  >
+                    Reset filter
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="urutan-katalog"
+                  className="text-xs text-ink-muted"
+                >
+                  Urutkan:
+                </label>
+                <select
+                  id="urutan-katalog"
+                  value={sortMode}
+                  onChange={(e) => setSortMode(e.target.value as SortMode)}
+                  className="kreiya-glass-control min-h-11 rounded-control px-3 text-xs font-semibold text-ink"
+                >
+                  <option value="popular">Populer</option>
+                  <option value="latest">Terbaru</option>
+                  <option value="price_asc">Harga terendah</option>
+                </select>
+              </div>
             </div>
           </GlassBar>
 
-          {/* VGen Scrollable Dense Tag Strip */}
-          <div
-            role="toolbar"
-            aria-label="Filter tag populer"
-            className="mt-3 flex items-center gap-2 overflow-x-auto pb-1.5"
-          >
-            {TAG_PILLS.map((tag) => {
-              const active = selectedTag === tag;
-              return (
-                <button
-                  key={tag}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    setSelectedTag(tag);
-                    setViewState("ready");
-                  }}
-                  className={[
-                    "min-h-10 shrink-0 rounded-glass-bar px-3.5 text-xs font-semibold whitespace-nowrap transition-colors",
-                    active
-                      ? "bg-tarum font-bold text-tarum-ink"
-                      : "kreiya-glass-control text-ink-muted hover:text-ink",
-                  ].join(" ")}
-                >
-                  {tag === "semua" ? "Semua tag" : `#${tag}`}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Discovery Feed Grid (Tall Portrait Cards like VGen Feed) */}
+          {/* Grid Katalog */}
           <div className="mt-5">
-            {viewState === "loading" ? (
-              <DataStateView
-                state="loading"
-                title="Memuat feed karya dan slot komisi..."
-                description="Mengambil daftar kreator dan ketersediaan slot terbaru."
-                actionLabel="Tampilkan Feed Sekarang"
-                onAction={() => setViewState("ready")}
-              />
-            ) : null}
-
-            {viewState === "error" ? (
-              <DataStateView
-                state="error"
-                title="Feed komisi gagal dimuat"
-                description="Terjadi kendala saat mengambil daftar karya. Silakan coba muat ulang."
-                actionLabel="Muat Ulang Feed"
-                onAction={() => setViewState("ready")}
-              />
-            ) : null}
-
-            {viewState === "ready" && filteredDiscovery.length === 0 ? (
+            {filteredCatalog.length === 0 ? (
               <DataStateView
                 state="empty"
-                title="Belum ada komisi yang cocok dengan filter ini"
-                description="Coba longgarkan filter tag, status OPEN, atau kata pencarianmu."
-                actionLabel="Reset Semua Filter"
+                title="Belum ada layanan yang cocok dengan filter ini"
+                description="Coba ubah kata pencarian, pilih semua kategori, atau matikan filter status slot."
+                actionLabel="Reset semua filter"
                 onAction={resetFilters}
               />
-            ) : null}
-
-            {viewState === "ready" && filteredDiscovery.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-                {filteredDiscovery.map((item) => {
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {filteredCatalog.map((item) => {
                   const creator = CREATORS[item.creatorId];
                   const isSaved = Boolean(savedIds[item.id]);
 
                   return (
-                    <article
+                    <SurfaceCard
                       key={item.id}
-                      className="kreiya-glass-panel group relative flex flex-col overflow-hidden rounded-2xl p-2 transition-transform duration-150 hover:-translate-y-0.5 hover:border-[var(--glass-rim)]"
+                      as="article"
+                      className="group flex flex-col justify-between overflow-hidden p-3"
                     >
-                      {/* High Art-to-Chrome Tall Portrait Artwork (~80% card height) */}
-                      <div className="relative overflow-hidden rounded-xl">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveListing(item);
-                            setLicenseChoice("personal");
-                            setBriefNotice(null);
-                          }}
-                          aria-label={`Buka detail komisi ${item.title}`}
-                          className="block w-full border-0 bg-transparent p-0 text-left"
-                        >
-                          <ArtworkCanvas
-                            variant={item.artVariant}
-                            title={item.title}
-                            aspect="portrait"
-                          />
-                        </button>
-
-                        {/* VGen Top-Left OPEN / WAITLIST Pill + Inline Verified Shield */}
-                        <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                          <span
-                            className={[
-                              "rounded-glass-bar border px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wide shadow-sm",
-                              item.slotStatus === "OPEN"
-                                ? "border-white/30 bg-[#2B6E44] text-[#FAF6F0]"
-                                : "border-white/30 bg-[#5C4428]/90 text-[#FAF6F0]",
-                            ].join(" ")}
-                          >
-                            {item.slotStatus}
-                          </span>
-                          {creator.verified ? <VerifiedShield /> : null}
-                        </div>
-
-                        {/* Top-Right Frosted Bookmark Button */}
-                        <button
-                          type="button"
-                          aria-pressed={isSaved}
-                          aria-label={
-                            isSaved
-                              ? `Hapus ${item.title} dari simpanan`
-                              : `Simpan ${item.title}`
-                          }
-                          onClick={() => toggleBookmark(item.id)}
-                          className="kreiya-liquid-glass absolute top-2 right-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-ink hover:bg-surface"
-                        >
-                          <svg
-                            width="16"
-                            height="16"
-                            viewBox="0 0 16 16"
-                            fill={isSaved ? "var(--accent-soga)" : "none"}
-                            aria-hidden="true"
-                          >
-                            <path
-                              d="M4 2.75H12V13.5L8 10.6L4 13.5V2.75Z"
-                              stroke={
-                                isSaved
-                                  ? "var(--accent-soga)"
-                                  : "currentColor"
-                              }
-                              strokeWidth="1.6"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </button>
-
-                        {/* Bottom-Left Subtle Prototype Tag */}
-                        <span className="kreiya-hero-glass pointer-events-none absolute bottom-2.5 left-2.5 rounded-glass-bar px-2.5 py-0.5 text-[10px] font-semibold text-[#FAF6F0]">
-                          Contoh
-                        </span>
-                      </div>
-
-                      {/* Compact VGen Card Footer */}
-                      <div className="flex flex-1 flex-col justify-between px-1.5 pt-2.5 pb-1">
-                        <h3 className="m-0 text-sm leading-snug font-bold text-ink">
+                      <div>
+                        <div className="relative">
                           <button
                             type="button"
                             onClick={() => {
                               setActiveListing(item);
                               setLicenseChoice("personal");
-                              setBriefNotice(null);
+                            }}
+                            aria-label={`Lihat rincian ${item.title}`}
+                            className="block w-full border-0 bg-transparent p-0 text-left"
+                          >
+                            <CommissionSpecFrame item={item} />
+                          </button>
+
+                          <button
+                            type="button"
+                            aria-pressed={isSaved}
+                            aria-label={
+                              isSaved
+                                ? `Hapus ${item.title} dari simpanan`
+                                : `Simpan ${item.title}`
+                            }
+                            onClick={() => toggleBookmark(item.id)}
+                            className="kreiya-glass-control absolute right-2 bottom-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-control text-ink hover:bg-surface"
+                          >
+                            <svg
+                              width="15"
+                              height="15"
+                              viewBox="0 0 16 16"
+                              fill={isSaved ? "var(--accent-soga)" : "none"}
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M4 2.75H12V13.5L8 10.6L4 13.5V2.75Z"
+                                stroke={
+                                  isSaved
+                                    ? "var(--accent-soga)"
+                                    : "currentColor"
+                                }
+                                strokeWidth="1.6"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+
+                        <h3 className="mt-3 mb-0 text-sm leading-snug font-bold text-ink">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveListing(item);
+                              setLicenseChoice("personal");
                             }}
                             className="line-clamp-2 min-h-11 w-full text-left font-bold text-ink hover:text-soga"
                           >
@@ -1443,82 +786,124 @@ export function KreiyaMarketplaceHome() {
                           </button>
                         </h3>
 
-                        <div className="mt-2 flex items-center justify-between gap-2 pt-1">
-                          <div className="flex min-w-0 items-center gap-1.5">
-                            <span
-                              aria-hidden="true"
-                              className={[
-                                "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
-                                creator.badgeColor,
-                              ].join(" ")}
-                            >
-                              {creator.initials}
-                            </span>
-                            <span className="truncate text-xs font-semibold text-ink-muted">
-                              {creator.name}
-                            </span>
-                          </div>
-
-                          <span className="shrink-0 font-mono text-xs font-bold text-ink">
-                            {formatIdr(item.price)}
-                          </span>
-                        </div>
+                        <p className="mt-1 mb-0 text-[11px] text-ink-muted">
+                          Estimasi {item.deliveryDays} hari · {item.revisions}x
+                          revisi
+                        </p>
                       </div>
-                    </article>
+
+                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-hairline pt-2.5">
+                        <Link
+                          href={`/kreator/${creator.id}`}
+                          className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-ink-muted no-underline hover:text-ink"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={[
+                              "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[10px] font-bold",
+                              creator.badgeColor,
+                            ].join(" ")}
+                          >
+                            {creator.initials}
+                          </span>
+                          <span className="truncate">{creator.handle}</span>
+                        </Link>
+                        <span className="shrink-0 font-mono text-xs font-bold text-ink">
+                          {formatIdr(item.price)}
+                        </span>
+                      </div>
+                    </SurfaceCard>
                   );
                 })}
               </div>
-            ) : null}
+            )}
           </div>
+        </section>
+
+        {/* 3. Ajakan Pembukaan Studio Kreator (Copy Asli Kreiya, Tanpa Tiruan VGen) */}
+        <section aria-labelledby="judul-studio-cta" className="mt-12">
+          <GlassBar
+            rounded="sheet"
+            className="flex flex-col items-start justify-between gap-4 px-5 py-5 sm:flex-row sm:items-center sm:px-7"
+          >
+            <div>
+              <h2
+                id="judul-studio-cta"
+                className="m-0 font-serif text-lg font-bold text-ink sm:text-xl"
+              >
+                Buka etalase komisi dengan kontrak dan kuota slot yang jelas
+              </h2>
+              <p className="mt-1 mb-0 max-w-2xl text-xs leading-relaxed text-ink-muted sm:text-sm">
+                Atur jumlah slot terbuka sendiri, terima pencairan bertahap dari
+                escrow Midtrans, dan unggah bukti proses privat dengan batas
+                simpan otomatis 30 hari sesuai UU PDP.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Link
+                href="/studio"
+                className="kreiya-glossy-soga inline-flex min-h-11 items-center rounded-control px-5 text-sm font-semibold text-soga-ink no-underline"
+              >
+                Buka Studio Kreator
+              </Link>
+              <Link
+                href="/ketentuan"
+                className="kreiya-glass-control inline-flex min-h-11 items-center rounded-control px-4 text-sm font-semibold text-ink no-underline hover:bg-subtle/80"
+              >
+                Skema biaya
+              </Link>
+            </div>
+          </GlassBar>
         </section>
       </main>
 
-      {/* Minimal Frosted Footer */}
-      <footer className="mt-8 border-t border-hairline px-3 pb-6 sm:px-6">
-        <div className="kreiya-glass-panel mx-auto mt-6 flex max-w-7xl flex-col items-start justify-between gap-3 rounded-2xl px-5 py-4 text-xs text-ink-muted sm:flex-row sm:items-center">
+      {/* Footer Ringkas dengan Tautan Nyata */}
+      <footer className="mt-8 border-t border-hairline px-3 pb-8 sm:px-6">
+        <div className="mx-auto mt-6 flex max-w-7xl flex-col items-start justify-between gap-3 text-xs text-ink-muted sm:flex-row sm:items-center">
           <span>
             <strong className="font-serif text-sm text-ink">Kreiya</strong> ·
-            Marketplace komisi seni human-made Indonesia
+            Marketplace komisi seni karya manusia Indonesia
           </span>
 
           <nav
             aria-label="Tautan bawah"
-            className="flex flex-wrap items-center gap-2"
+            className="flex flex-wrap items-center gap-1"
           >
-            <a
-              href="#layanan-pilihan"
-              className="inline-flex min-h-11 items-center rounded-control px-2.5 font-semibold text-ink no-underline hover:text-soga"
-            >
-              Komisi Pilihan
-            </a>
-            <a
-              href="#eksplorasi-karya"
+            <Link
+              href="/explore"
               className="inline-flex min-h-11 items-center rounded-control px-2.5 font-semibold text-ink no-underline hover:text-soga"
             >
               Eksplorasi
-            </a>
-            <button
-              type="button"
-              onClick={() => setEscrowGuideOpen(true)}
-              className="inline-flex min-h-11 items-center rounded-control px-2.5 font-semibold text-ink hover:text-soga"
+            </Link>
+            <Link
+              href="/studio"
+              className="inline-flex min-h-11 items-center rounded-control px-2.5 font-semibold text-ink no-underline hover:text-soga"
             >
-              Escrow & HKI
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setCreatorFormState({});
-                setCreatorModalOpen(true);
-              }}
-              className="inline-flex min-h-11 items-center rounded-control px-2.5 font-semibold text-ink hover:text-soga"
+              Studio
+            </Link>
+            <Link
+              href="/orders/KRY-2026-001"
+              className="inline-flex min-h-11 items-center rounded-control px-2.5 font-semibold text-ink no-underline hover:text-soga"
             >
-              Jadi Kreator+
-            </button>
+              Workspace Order
+            </Link>
+            <Link
+              href="/curator"
+              className="inline-flex min-h-11 items-center rounded-control px-2.5 font-semibold text-ink no-underline hover:text-soga"
+            >
+              Kurator
+            </Link>
+            <Link
+              href="/ketentuan"
+              className="inline-flex min-h-11 items-center rounded-control px-2.5 font-semibold text-ink no-underline hover:text-soga"
+            >
+              Ketentuan &amp; HKI
+            </Link>
           </nav>
         </div>
       </footer>
 
-      {/* DIALOG 1: Liquid Glass Commission Service Modal Window */}
+      {/* MODAL 1: Rincian Layanan & Simulasi Lisensi -> Mengarah ke Form Brief Nyata */}
       <StudioDialog
         open={Boolean(activeListing)}
         onOpenChange={(open) => {
@@ -1527,7 +912,6 @@ export function KreiyaMarketplaceHome() {
       >
         {activeListing ? (
           <StudioDialogContent
-            badge="KOMISI HUMAN-MADE · ESCROW MIDTRANS"
             size="lg"
             title={activeListing.title}
             description={`${CREATORS[activeListing.creatorId].name} (${
@@ -1537,47 +921,19 @@ export function KreiyaMarketplaceHome() {
             }x revisi`}
           >
             <div className="flex flex-col gap-4 text-sm">
-              {/* Frosted Artwork Preview Header with Floating Liquid Glass Pills */}
-              <div className="relative h-40 overflow-hidden rounded-2xl border border-white/20 shadow-inner sm:h-44">
-                <ArtworkCanvas
-                  variant={activeListing.artVariant}
-                  title={activeListing.title}
-                  aspect="landscape"
-                />
-                <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={[
-                        "rounded-glass-bar border px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wide shadow-sm",
-                        activeListing.slotStatus === "OPEN"
-                          ? "border-white/30 bg-[#2B6E44] text-[#FAF6F0]"
-                          : "border-white/30 bg-[#5C4428]/90 text-[#FAF6F0]",
-                      ].join(" ")}
-                    >
-                      {activeListing.slotStatus === "OPEN"
-                        ? `OPEN · ${activeListing.openSlots} SLOT`
-                        : "WAITLIST"}
-                    </span>
-                    {CREATORS[activeListing.creatorId].verified ? (
-                      <VerifiedShield />
-                    ) : null}
-                  </div>
-                  <span className="kreiya-hero-glass rounded-glass-bar px-3 py-1 font-mono text-xs font-bold text-[#FAF6F0]">
-                    Mulai {formatIdr(activeListing.price)}
-                  </span>
-                </div>
-              </div>
+              <CommissionSpecFrame item={activeListing} />
 
-              {/* Layered Inner Glass Well: License Picker */}
               <fieldset className="kreiya-glass-well m-0 rounded-2xl p-3.5">
                 <legend className="sr-only">
                   Pilih cakupan lisensi (UU Hak Cipta No. 28/2014)
                 </legend>
                 <div className="mb-2.5 flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-ink">
-                    Cakupan Lisensi (UU HC No. 28/2014)
+                    Cakupan lisensi (UU Hak Cipta No. 28/2014)
                   </span>
-                  <StatusSeal tone="escrow" label="Kontrak Digital" />
+                  <span className="font-mono text-[11px] text-tarum">
+                    Sertifikat PDF + SHA-256
+                  </span>
                 </div>
                 <div className="flex flex-col gap-2">
                   {(Object.keys(LICENSE_OPTIONS) as LicenseChoice[]).map(
@@ -1588,7 +944,7 @@ export function KreiyaMarketplaceHome() {
                         <label
                           key={key}
                           className={[
-                            "kreiya-glass-control flex min-h-12 items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-xs",
+                            "kreiya-glass-control flex min-h-12 items-center justify-between gap-3 rounded-control px-3.5 py-2.5 text-xs",
                             isSelected
                               ? "border-soga ring-1 ring-soga/40"
                               : "hover:border-strong/50",
@@ -1620,23 +976,22 @@ export function KreiyaMarketplaceHome() {
                 </div>
               </fieldset>
 
-              {/* Transparent Midtrans Escrow Breakdown Well */}
               <div className="kreiya-glass-well flex flex-col gap-1.5 rounded-2xl px-4 py-3.5 text-xs">
                 <div className="flex items-center justify-between text-ink-muted">
-                  <span>Nilai komisi + lisensi</span>
+                  <span>Nilai komisi dan lisensi</span>
                   <span className="font-mono font-semibold text-ink">
                     {formatIdr(activeSubtotal)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-ink-muted">
-                  <span>Biaya layanan escrow pembeli (3%, min. Rp3.000)</span>
+                  <span>Biaya layanan pembeli (3%, min. Rp3.000)</span>
                   <span className="font-mono font-semibold text-ink">
                     {formatIdr(buyerServiceFee)}
                   </span>
                 </div>
                 <div className="mt-1 flex items-center justify-between border-t border-hairline pt-2">
                   <span className="font-bold text-ink">
-                    Total ditahan di Escrow Midtrans
+                    Estimasi total sebelum MDR kanal bayar
                   </span>
                   <span className="font-mono text-base font-bold text-soga">
                     {formatIdr(activeTotalEscrow)}
@@ -1644,172 +999,82 @@ export function KreiyaMarketplaceHome() {
                 </div>
               </div>
 
-              {briefNotice ? (
-                <p
-                  role="status"
-                  className="m-0 rounded-xl border border-verified bg-verified-bg p-3 text-xs font-semibold text-verified"
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                <Link
+                  href={`/kreator/${activeListing.creatorId}`}
+                  className="inline-flex min-h-11 items-center rounded-control px-3 text-xs font-semibold text-tarum no-underline hover:underline"
                 >
-                  {briefNotice}
-                </p>
-              ) : null}
-
-              <div className="flex flex-wrap justify-end gap-2.5 pt-1">
-                <StudioDialogClose asChild>
-                  <Button variant="secondary" className="rounded-glass-bar px-5">
-                    Tutup
+                  Lihat profil {CREATORS[activeListing.creatorId].handle}
+                </Link>
+                <div className="flex flex-wrap gap-2">
+                  <StudioDialogClose asChild>
+                    <Button variant="secondary">Tutup</Button>
+                  </StudioDialogClose>
+                  <Button variant="primary" asChild>
+                    <Link
+                      href={`/brief/${activeListing.id}`}
+                      className="no-underline"
+                    >
+                      Lanjut isi brief komisi
+                    </Link>
                   </Button>
-                </StudioDialogClose>
-                <Button
-                  variant="primary"
-                  className="rounded-glass-bar px-5"
-                  onClick={() =>
-                    setBriefNotice(
-                      `Pilihan slot (${activeListing.title}, Lisensi ${LICENSE_OPTIONS[licenseChoice].label}, total ${formatIdr(activeTotalEscrow)}) tercatat sebagai simulasi.`
-                    )
-                  }
-                >
-                  Ajukan Brief Komisi
-                </Button>
+                </div>
               </div>
             </div>
           </StudioDialogContent>
         ) : null}
       </StudioDialog>
 
-      {/* DIALOG 2: Liquid Glass Escrow & HKI Guide Modal Window */}
+      {/* MODAL 2: Panduan Alur Escrow & HKI */}
       <StudioDialog open={escrowGuideOpen} onOpenChange={setEscrowGuideOpen}>
         <StudioDialogContent
-          badge="KEAMANAN TRANSAKSI & HKI"
           size="lg"
-          title="Escrow Bertahap & Proteksi Human-Made"
-          description="Standar keamanan transaksi antara pemesan dan kreator di Kreiya."
+          title="Alur escrow bertahap dan proteksi HKI"
+          description="Bagaimana Kreiya mengamankan pembayaran pembeli dan hasil kerja kreator."
         >
           <ol className="m-0 flex list-none flex-col gap-2.5 p-0 text-sm text-ink">
-            <li className="kreiya-glass-well flex items-start gap-3.5 rounded-2xl p-3.5">
-              <span
-                aria-hidden="true"
-                className="kreiya-glossy-soga inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold text-soga-ink"
-              >
-                01
-              </span>
-              <div>
-                <strong className="block font-bold text-ink">
-                  Slot & Lisensi Jelas di Awal
-                </strong>
-                <p className="mt-0.5 mb-0 text-xs leading-relaxed text-ink-muted">
-                  Pilih slot bertanda OPEN dan tentukan lisensi Personal,
-                  Komersial, atau Eksklusif sesuai UU Hak Cipta No. 28/2014.
-                </p>
-              </div>
+            <li className="kreiya-glass-well rounded-control p-3.5">
+              <strong className="block text-xs font-bold text-ink">
+                1. Pilih slot terbuka dan cakupan lisensi di awal
+              </strong>
+              <p className="mt-1 mb-0 text-xs leading-relaxed text-ink-muted">
+                Slot layanan dikunci saat kreator menerima brief. Pembeli
+                memilih lisensi Personal, Komersial Standar, atau Eksklusif
+                sesuai UU Hak Cipta No. 28/2014.
+              </p>
             </li>
-            <li className="kreiya-glass-well flex items-start gap-3.5 rounded-2xl p-3.5">
-              <span
-                aria-hidden="true"
-                className="kreiya-glossy-soga inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold text-soga-ink"
-              >
-                02
-              </span>
-              <div>
-                <strong className="block font-bold text-ink">
-                  Milestone Escrow Midtrans
-                </strong>
-                <p className="mt-0.5 mb-0 text-xs leading-relaxed text-ink-muted">
-                  Pembayaran QRIS, Virtual Account, atau e-wallet ditahan aman
-                  dan cair mengikuti persetujuan sketsa hingga karya final.
-                </p>
-              </div>
+            <li className="kreiya-glass-well rounded-control p-3.5">
+              <strong className="block text-xs font-bold text-ink">
+                2. Dana ditahan Midtrans dan cair per milestone (30% · 30% · 40%)
+              </strong>
+              <p className="mt-1 mb-0 text-xs leading-relaxed text-ink-muted">
+                Persetujuan Sketsa (Milestone 1) mengunci pembatalan sepihak
+                agar waktu kerja kreator terlindungi, lalu sisa dana cair saat
+                Lineart dan Final disetujui.
+              </p>
             </li>
-            <li className="kreiya-glass-well flex items-start gap-3.5 rounded-2xl p-3.5">
-              <span
-                aria-hidden="true"
-                className="kreiya-glossy-soga inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold text-soga-ink"
-              >
-                03
-              </span>
-              <div>
-                <strong className="block font-bold text-ink">
-                  Verifikasi Bukti Proses (100% Human-Made)
-                </strong>
-                <p className="mt-0.5 mb-0 text-xs leading-relaxed text-ink-muted">
-                  Kreator ber-badge terverifikasi berkarya tanpa AI generatif,
-                  dengan penyimpanan file bukti privat berbatas 30 hari sesuai UU
-                  PDP.
-                </p>
-              </div>
+            <li className="kreiya-glass-well rounded-control p-3.5">
+              <strong className="block text-xs font-bold text-ink">
+                3. Verifikasi bukti proses dan sertifikat SHA-256
+              </strong>
+              <p className="mt-1 mb-0 text-xs leading-relaxed text-ink-muted">
+                Milestone final menyertakan bukti proses privat berbatas simpan
+                30 hari (UU PDP) dan menerbitkan sertifikat lisensi PDF dengan
+                sidik jari SHA-256.
+              </p>
             </li>
           </ol>
-          <div className="mt-5 flex justify-end">
+          <div className="mt-5 flex flex-wrap justify-between gap-2">
+            <Link
+              href="/ketentuan"
+              className="inline-flex min-h-11 items-center rounded-control px-3 text-xs font-semibold text-tarum no-underline hover:underline"
+            >
+              Baca ketentuan lengkap
+            </Link>
             <StudioDialogClose asChild>
-              <Button variant="primary" className="rounded-glass-bar px-6">
-                Mengerti
-              </Button>
+              <Button variant="primary">Mengerti</Button>
             </StudioDialogClose>
           </div>
-        </StudioDialogContent>
-      </StudioDialog>
-
-      {/* DIALOG 3: Liquid Glass Jadi Kreator+ Modal Window */}
-      <StudioDialog open={creatorModalOpen} onOpenChange={setCreatorModalOpen}>
-        <StudioDialogContent
-          badge="STUDIO KREATOR KREIYA"
-          size="md"
-          title="Jadi Kreator+ di Kreiya"
-          description="Amankan handle studiomu untuk membuka slot komisi terverifikasi."
-        >
-          <form
-            onSubmit={handleCreatorSubmit}
-            className="flex flex-col gap-4"
-            noValidate
-          >
-            {/* Live Glass Handle Identity Preview */}
-            <div className="kreiya-glass-well flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className="kreiya-glossy-soga inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-serif text-sm font-bold text-soga-ink"
-                >
-                  {(creatorHandleInput.replace(/^@/, "").slice(0, 2) || "KR").toUpperCase()}
-                </span>
-                <div className="min-w-0">
-                  <span className="block truncate font-mono text-xs font-bold text-ink">
-                    {creatorHandleInput.trim() || "@namastudio"}
-                  </span>
-                  <span className="block text-[11px] text-ink-muted">
-                    Pratinjau kartu kreator terverifikasi
-                  </span>
-                </div>
-              </div>
-              <VerifiedShield />
-            </div>
-
-            <InputField
-              id="input-handle-kreator"
-              label="Handle kreator pilihanmu"
-              placeholder="@arasati"
-              hint="3 sampai 20 karakter huruf kecil, angka, titik, atau garis bawah."
-              value={creatorHandleInput}
-              onChange={(e) => setCreatorHandleInput(e.target.value)}
-              error={creatorFormState.error}
-            />
-            {creatorFormState.ok ? (
-              <p
-                role="status"
-                className="m-0 rounded-xl border border-verified bg-verified-bg p-3 text-xs font-semibold text-verified"
-              >
-                {creatorFormState.ok}
-              </p>
-            ) : null}
-            <div className="flex flex-wrap justify-end gap-2.5 pt-1">
-              <StudioDialogClose asChild>
-                <Button variant="secondary" className="rounded-glass-bar px-5">
-                  Tutup
-                </Button>
-              </StudioDialogClose>
-              <Button type="submit" variant="primary" className="rounded-glass-bar px-5">
-                Cek Handle
-              </Button>
-            </div>
-          </form>
         </StudioDialogContent>
       </StudioDialog>
     </div>

@@ -4,7 +4,6 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { GlassBar } from "@/components/glass/GlassBar";
 import { DataStateView } from "@/components/ui/DataStateView";
-import { StatusSeal } from "@/components/ui/StatusSeal";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
 import {
   EXPLORE_CATEGORIES,
@@ -16,19 +15,27 @@ import {
 
 const PAGE_SIZE = 6;
 
-const ART_GRADIENTS: Record<string, [string, string, string]> = {
-  "rose-alchemist": ["#6D3B47", "#C47D7F", "#2F2127"],
-  "crimson-ink": ["#1E1B1C", "#423336", "#141112"],
-  "twilight-ridge": ["#253647", "#6B5B6E", "#191E29"],
-  "soga-mandala": ["#5E2C23", "#B56A45", "#291815"],
-  "vtuber-sheet": ["#223B4D", "#5887A6", "#18242E"],
-  "emote-pack": ["#6B4A2D", "#C79252", "#2C2017"],
-  "chibi-duo": ["#5C3743", "#B37282", "#26181D"],
-  "sepia-lineart": ["#453B34", "#8C7B6E", "#211C19"],
+const SWATCH_STYLES: Record<string, string> = {
+  "rose-alchemist":
+    "linear-gradient(150deg, #4B2C2A 0%, #7B4539 58%, #2B1C1B 100%)",
+  "crimson-ink":
+    "linear-gradient(150deg, #272322 0%, #4E3C37 62%, #191615 100%)",
+  "twilight-ridge":
+    "linear-gradient(150deg, #2D3D35 0%, #4E6A5C 58%, #1B2520 100%)",
+  "soga-mandala":
+    "linear-gradient(150deg, #3A2A1E 0%, #754C2E 58%, #221811 100%)",
+  "vtuber-sheet":
+    "linear-gradient(150deg, #1E3340 0%, #34566A 60%, #15212A 100%)",
+  "emote-pack":
+    "linear-gradient(150deg, #4B3529 0%, #865A3D 58%, #2A1E17 100%)",
+  "chibi-duo":
+    "linear-gradient(150deg, #472D36 0%, #7F4E5E 58%, #28191E 100%)",
+  "sepia-lineart":
+    "linear-gradient(150deg, #3D332B 0%, #6E5D4E 58%, #221C18 100%)",
 };
 
 function formatIdr(amount: number): string {
-  return `IDR ${Math.round(amount).toLocaleString("id-ID")}`;
+  return `Rp${Math.round(amount).toLocaleString("id-ID")}`;
 }
 
 export function ExploreCatalog({
@@ -46,9 +53,6 @@ export function ExploreCatalog({
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sort, setSort] = useState<ExploreSort>("popular");
   const [page, setPage] = useState(1);
-  const [viewState, setViewState] = useState<"ready" | "loading" | "error">(
-    "ready"
-  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -95,6 +99,15 @@ export function ExploreCatalog({
     safePage * PAGE_SIZE
   );
 
+  const hasActiveFilter =
+    query.trim().length > 0 ||
+    category !== "all" ||
+    maxPrice > 0 ||
+    slotStatus !== "ALL" ||
+    license !== "all" ||
+    verifiedOnly ||
+    sort !== "popular";
+
   const resetAll = () => {
     setQuery("");
     setCategory("all");
@@ -104,16 +117,12 @@ export function ExploreCatalog({
     setVerifiedOnly(false);
     setSort("popular");
     setPage(1);
-    setViewState("ready");
   };
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Floating Liquid Glass Filter Dock */}
-      <GlassBar
-        rounded="sheet"
-        className="flex flex-col gap-3 p-4 sm:p-5"
-      >
+      {/* Filter Dock Frosted Glass dengan Radius Kontrol Jelas */}
+      <GlassBar rounded="sheet" className="flex flex-col gap-3 p-4 sm:p-5">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
           <div className="md:col-span-4">
             <label htmlFor="explore-search" className="sr-only">
@@ -128,7 +137,7 @@ export function ExploreCatalog({
                 setPage(1);
               }}
               placeholder="Cari komisi, tag, atau @kreator..."
-              className="kreiya-glass-control min-h-11 w-full rounded-glass-bar px-4 text-sm text-ink placeholder:text-ink-muted"
+              className="kreiya-glass-control min-h-11 w-full rounded-control px-3.5 text-sm text-ink placeholder:text-ink-muted"
             />
           </div>
 
@@ -143,7 +152,7 @@ export function ExploreCatalog({
                 setCategory(e.target.value);
                 setPage(1);
               }}
-              className="kreiya-glass-control min-h-11 w-full rounded-glass-bar px-3.5 text-xs font-semibold text-ink sm:text-sm"
+              className="kreiya-glass-control min-h-11 w-full rounded-control px-3 text-xs font-semibold text-ink sm:text-sm"
             >
               {EXPLORE_CATEGORIES.map((c) => (
                 <option key={c.slug} value={c.slug}>
@@ -155,7 +164,7 @@ export function ExploreCatalog({
 
           <div className="md:col-span-2">
             <label htmlFor="explore-price" className="sr-only">
-              Batas Harga
+              Batas harga
             </label>
             <select
               id="explore-price"
@@ -164,12 +173,12 @@ export function ExploreCatalog({
                 setMaxPrice(Number(e.target.value));
                 setPage(1);
               }}
-              className="kreiya-glass-control min-h-11 w-full rounded-glass-bar px-3 text-xs font-semibold text-ink"
+              className="kreiya-glass-control min-h-11 w-full rounded-control px-3 text-xs font-semibold text-ink"
             >
-              <option value={0}>Semua Harga</option>
-              <option value={350_000}>≤ Rp350.000</option>
-              <option value={600_000}>≤ Rp600.000</option>
-              <option value={1_500_000}>≤ Rp1.500.000</option>
+              <option value={0}>Semua harga</option>
+              <option value={350_000}>Maks. Rp350.000</option>
+              <option value={600_000}>Maks. Rp600.000</option>
+              <option value={1_500_000}>Maks. Rp1.500.000</option>
             </select>
           </div>
 
@@ -184,24 +193,23 @@ export function ExploreCatalog({
                 setSort(e.target.value as ExploreSort);
                 setPage(1);
               }}
-              className="kreiya-glass-control min-h-11 w-full rounded-glass-bar px-3 text-xs font-semibold text-ink"
+              className="kreiya-glass-control min-h-11 w-full rounded-control px-3 text-xs font-semibold text-ink"
             >
               <option value="popular">Urutkan: Populer</option>
-              <option value="price_asc">Harga Terendah</option>
-              <option value="price_desc">Harga Tertinggi</option>
-              <option value="fastest">Pengerjaan Tercepat</option>
+              <option value="price_asc">Harga terendah</option>
+              <option value="price_desc">Harga tertinggi</option>
+              <option value="fastest">Pengerjaan tercepat</option>
             </select>
           </div>
         </div>
 
-        {/* Second Row: Slot Status, License Tier, Verified Toggle & State Tester */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             {(
               [
-                { id: "ALL", label: "Semua Slot" },
-                { id: "OPEN", label: "OPEN Saja" },
-                { id: "WAITLIST", label: "WAITLIST" },
+                { id: "ALL", label: "Semua slot" },
+                { id: "OPEN", label: "Slot buka" },
+                { id: "WAITLIST", label: "Waitlist" },
               ] as const
             ).map((s) => (
               <button
@@ -213,7 +221,7 @@ export function ExploreCatalog({
                   setPage(1);
                 }}
                 className={[
-                  "min-h-9 rounded-glass-bar px-3 text-xs font-bold transition-colors",
+                  "min-h-11 rounded-control px-3 text-xs font-semibold transition-colors",
                   slotStatus === s.id
                     ? "kreiya-glossy-soga text-soga-ink"
                     : "kreiya-glass-control text-ink hover:bg-subtle/80",
@@ -230,9 +238,9 @@ export function ExploreCatalog({
                 setLicense(e.target.value as ExploreLicenseFilter);
                 setPage(1);
               }}
-              className="kreiya-glass-control min-h-9 rounded-glass-bar px-3 text-xs font-semibold text-ink"
+              className="kreiya-glass-control min-h-11 rounded-control px-3 text-xs font-semibold text-ink"
             >
-              <option value="all">Lisensi: Semua</option>
+              <option value="all">Semua lisensi</option>
               <option value="personal">Personal (+Rp0)</option>
               <option value="commercial">Komersial (+Rp250rb)</option>
               <option value="exclusive">Eksklusif (+Rp1,2jt)</option>
@@ -246,119 +254,83 @@ export function ExploreCatalog({
                 setPage(1);
               }}
               className={[
-                "min-h-9 rounded-glass-bar px-3 text-xs font-bold transition-colors",
+                "min-h-11 rounded-control px-3 text-xs font-semibold transition-colors",
                 verifiedOnly
                   ? "bg-tarum text-tarum-ink"
                   : "kreiya-glass-control text-ink hover:bg-subtle/80",
               ].join(" ")}
             >
-              {verifiedOnly ? "✓ Verified Human-Made" : "Semua Kreator"}
+              {verifiedOnly ? "Terverifikasi saja" : "Semua kreator"}
             </button>
 
-            <button
-              type="button"
-              onClick={resetAll}
-              className="min-h-9 rounded-glass-bar px-2.5 text-xs font-bold text-soga underline"
-            >
-              Reset
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1 text-xs">
-            <span className="mr-1 font-mono text-[11px] text-ink-muted">
-              {isLiveDb ? "DB Live" : "Contoh"} · {filtered.length} hasil
-            </span>
-            {(
-              [
-                { id: "ready", label: "Feed" },
-                { id: "loading", label: "Memuat" },
-                { id: "error", label: "Galat" },
-              ] as const
-            ).map((st) => (
+            {hasActiveFilter ? (
               <button
-                key={st.id}
                 type="button"
-                aria-pressed={viewState === st.id}
-                onClick={() => setViewState(st.id)}
-                className={[
-                  "min-h-8 rounded-glass-bar px-2.5 text-[11px] font-semibold",
-                  viewState === st.id
-                    ? "kreiya-glass-control font-bold text-ink"
-                    : "text-ink-muted hover:text-ink",
-                ].join(" ")}
+                onClick={resetAll}
+                className="min-h-11 rounded-control px-2.5 text-xs font-semibold text-soga underline"
               >
-                {st.label}
+                Reset
               </button>
-            ))}
+            ) : null}
           </div>
+
+          <span className="font-mono text-xs text-ink-muted">
+            {isLiveDb ? "Katalog live" : "Etalase contoh"} · {filtered.length}{" "}
+            layanan
+          </span>
         </div>
       </GlassBar>
 
-      {/* States: Loading / Error / Empty / Ready */}
-      {viewState === "loading" ? (
-        <DataStateView
-          state="loading"
-          title="Memuat katalog komisi Kreiya..."
-          description="Menyaring layanan kreator terverifikasi dan status slot terbaru."
-          actionLabel="Kembali ke Feed"
-          onAction={() => setViewState("ready")}
-        />
-      ) : null}
-
-      {viewState === "error" ? (
-        <DataStateView
-          state="error"
-          title="Katalog gagal dimuat"
-          description="Terjadi kendala sementara saat mengambil daftar komisi. Silakan coba lagi."
-          actionLabel="Muat Ulang"
-          onAction={() => setViewState("ready")}
-        />
-      ) : null}
-
-      {viewState === "ready" && paginated.length === 0 ? (
+      {/* Hasil Katalog atau Empty State */}
+      {paginated.length === 0 ? (
         <DataStateView
           state="empty"
           title="Tidak ada komisi yang cocok dengan filter ini"
           description="Coba naikkan batas harga, ubah kategori, atau reset semua filter."
-          actionLabel="Reset Semua Filter"
+          actionLabel="Reset semua filter"
           onAction={resetAll}
         />
-      ) : null}
-
-      {viewState === "ready" && paginated.length > 0 ? (
+      ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {paginated.map((item) => {
-              const [c1, c2, c3] =
-                ART_GRADIENTS[item.artVariant] ??
-                ART_GRADIENTS["rose-alchemist"];
-              const sealTone =
-                item.slotStatus === "OPEN" ? "open" : "waitlist";
+              const bg =
+                SWATCH_STYLES[item.artVariant] ??
+                SWATCH_STYLES["rose-alchemist"];
 
               return (
                 <SurfaceCard
                   key={item.id}
                   as="article"
-                  className="flex flex-col justify-between overflow-hidden p-3"
+                  className="flex flex-col justify-between overflow-hidden p-3.5"
                 >
                   <div>
                     <div
-                      className="relative mb-3 flex aspect-[16/10] items-end justify-between overflow-hidden rounded-xl p-3"
-                      style={{
-                        background: `linear-gradient(135deg, ${c1} 0%, ${c2} 55%, ${c3} 100%)`,
-                      }}
+                      className="relative mb-3 flex aspect-[16/9] flex-col justify-between overflow-hidden rounded-xl p-3.5 text-[#FAF6F0]"
+                      style={{ background: bg }}
                     >
-                      <div className="flex items-center gap-1.5">
-                        <StatusSeal
-                          tone={sealTone}
-                          label={
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-2 rounded-lg border border-white/15"
+                      />
+                      <div className="relative z-10 flex items-center justify-between gap-2">
+                        <span
+                          className={[
+                            "rounded-md px-2 py-0.5 font-mono text-[11px] font-bold",
                             item.slotStatus === "OPEN"
-                              ? `OPEN · ${item.openSlots} slot`
-                              : "WAITLIST"
-                          }
-                        />
+                              ? "bg-[#215C38] text-[#FAF6F0]"
+                              : "bg-[#5C4428] text-[#FAF6F0]",
+                          ].join(" ")}
+                        >
+                          {item.slotStatus === "OPEN"
+                            ? `BUKA · ${item.openSlots} slot`
+                            : "WAITLIST"}
+                        </span>
+                        <span className="font-mono text-[11px] text-[#FAF6F0]/80">
+                          {item.deliveryDays} hari · {item.maxRevisions}x revisi
+                        </span>
                       </div>
-                      <span className="kreiya-hero-glass rounded-glass-bar px-2.5 py-0.5 text-[10px] font-semibold text-[#FAF6F0]">
+                      <span className="relative z-10 font-mono text-[11px] tracking-wide text-[#FAF6F0]/90">
                         {item.categoryName}
                       </span>
                     </div>
@@ -373,7 +345,7 @@ export function ExploreCatalog({
                         className="font-semibold text-tarum no-underline hover:underline"
                       >
                         @{item.creatorHandle}
-                        {item.creatorVerified ? " · Verified" : ""}
+                        {item.creatorVerified ? " · Terverifikasi" : ""}
                       </Link>
                       <span className="font-mono font-bold text-ink">
                         {formatIdr(item.basePrice)}
@@ -381,24 +353,23 @@ export function ExploreCatalog({
                     </div>
 
                     <p className="mt-1.5 mb-0 text-[11px] text-ink-muted">
-                      Estimasi {item.deliveryDays} hari · {item.maxRevisions}x
-                      revisi · Lisensi{" "}
+                      Lisensi tersedia:{" "}
                       {item.exclusiveExtra > 0
-                        ? "Personal / Komersial / Eksklusif"
-                        : "Personal / Komersial"}
+                        ? "Personal, Komersial, Eksklusif"
+                        : "Personal, Komersial"}
                     </p>
                   </div>
 
                   <div className="mt-4 flex gap-2 border-t border-hairline pt-3">
                     <Link
                       href={`/brief/${item.id}`}
-                      className="kreiya-glossy-soga inline-flex min-h-10 flex-1 items-center justify-center rounded-glass-bar px-3 text-xs font-bold text-soga-ink no-underline"
+                      className="kreiya-glossy-soga inline-flex min-h-11 flex-1 items-center justify-center rounded-control px-3 text-xs font-semibold text-soga-ink no-underline"
                     >
-                      Ajukan Brief
+                      Ajukan brief
                     </Link>
                     <Link
                       href={`/@${item.creatorHandle}`}
-                      className="kreiya-glass-control inline-flex min-h-10 items-center justify-center rounded-glass-bar px-3 text-xs font-semibold text-ink no-underline"
+                      className="kreiya-glass-control inline-flex min-h-11 items-center justify-center rounded-control px-3.5 text-xs font-semibold text-ink no-underline hover:bg-subtle/80"
                     >
                       Profil
                     </Link>
@@ -408,54 +379,56 @@ export function ExploreCatalog({
             })}
           </div>
 
-          {/* Pagination Bar */}
-          <nav
-            aria-label="Navigasi halaman katalog"
-            className="mt-2 flex flex-wrap items-center justify-between gap-3"
-          >
-            <span className="text-xs text-ink-muted">
-              Halaman <strong>{safePage}</strong> dari{" "}
-              <strong>{totalPages}</strong> ({filtered.length} layanan komisi)
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={safePage <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="kreiya-glass-control min-h-10 rounded-glass-bar px-3.5 text-xs font-bold text-ink disabled:opacity-45"
-              >
-                ← Sebelumnya
-              </button>
-              {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
-                (num) => (
-                  <button
-                    key={num}
-                    type="button"
-                    aria-current={num === safePage ? "page" : undefined}
-                    onClick={() => setPage(num)}
-                    className={[
-                      "min-h-10 min-w-10 rounded-glass-bar font-mono text-xs font-bold",
-                      num === safePage
-                        ? "kreiya-glossy-soga text-soga-ink"
-                        : "kreiya-glass-control text-ink",
-                    ].join(" ")}
-                  >
-                    {num}
-                  </button>
-                )
-              )}
-              <button
-                type="button"
-                disabled={safePage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="kreiya-glass-control min-h-10 rounded-glass-bar px-3.5 text-xs font-bold text-ink disabled:opacity-45"
-              >
-                Berikutnya →
-              </button>
-            </div>
-          </nav>
+          {/* Paginasi */}
+          {totalPages > 1 ? (
+            <nav
+              aria-label="Navigasi halaman katalog"
+              className="mt-2 flex flex-wrap items-center justify-between gap-3"
+            >
+              <span className="text-xs text-ink-muted">
+                Halaman <strong>{safePage}</strong> dari{" "}
+                <strong>{totalPages}</strong> ({filtered.length} layanan komisi)
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="kreiya-glass-control min-h-11 rounded-control px-3.5 text-xs font-semibold text-ink disabled:opacity-45"
+                >
+                  Sebelumnya
+                </button>
+                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
+                  (num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      aria-current={num === safePage ? "page" : undefined}
+                      onClick={() => setPage(num)}
+                      className={[
+                        "min-h-11 min-w-11 rounded-control font-mono text-xs font-bold",
+                        num === safePage
+                          ? "kreiya-glossy-soga text-soga-ink"
+                          : "kreiya-glass-control text-ink",
+                      ].join(" ")}
+                    >
+                      {num}
+                    </button>
+                  )
+                )}
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="kreiya-glass-control min-h-11 rounded-control px-3.5 text-xs font-semibold text-ink disabled:opacity-45"
+                >
+                  Berikutnya
+                </button>
+              </div>
+            </nav>
+          ) : null}
         </>
-      ) : null}
+      )}
     </div>
   );
 }

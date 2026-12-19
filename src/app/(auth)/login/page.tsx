@@ -50,26 +50,11 @@ export default function LoginPage() {
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-clip text-ink">
-      {/* Ambient Orbs */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
-      >
-        <div
-          className="kreiya-ambient-orb absolute -top-24 -left-24 h-[24rem] w-[24rem] rounded-full opacity-35 blur-[110px]"
-          style={{ background: "var(--accent-soga)" }}
-        />
-        <div
-          className="kreiya-ambient-orb absolute right-0 bottom-0 h-[22rem] w-[22rem] rounded-full opacity-25 blur-[115px]"
-          style={{ background: "var(--core-tarum)", animationDelay: "-6s" }}
-        />
-      </div>
-
       <header className="px-3 pt-4 sm:px-6">
         <GlassBar
           as="nav"
           aria-label="Navigasi masuk"
-          rounded="pill"
+          rounded="sheet"
           className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2"
         >
           <Link
@@ -78,7 +63,7 @@ export default function LoginPage() {
           >
             <span
               aria-hidden="true"
-              className="kreiya-glossy-soga inline-flex h-7 w-7 items-center justify-center rounded-full font-serif text-sm font-bold text-soga-ink"
+              className="kreiya-glossy-soga inline-flex h-7 w-7 items-center justify-center rounded-lg font-serif text-sm font-bold text-soga-ink"
             >
               K
             </span>
@@ -86,7 +71,7 @@ export default function LoginPage() {
               Kreiya
             </span>
           </Link>
-          <ThemeToggle className="rounded-glass-bar" />
+          <ThemeToggle />
         </GlassBar>
       </header>
 
@@ -99,14 +84,6 @@ export default function LoginPage() {
           className="w-full overflow-hidden rounded-glass-sheet p-6 sm:p-8"
         >
           <div className="relative z-10">
-            <span className="kreiya-glass-control mb-3 inline-flex items-center gap-1.5 rounded-glass-bar px-3 py-1 font-mono text-[11px] font-bold tracking-wide text-tarum">
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-soga"
-              />
-              AKSES KREIYA · HUMAN-MADE
-            </span>
-
             <h1 className="m-0 font-serif text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               Masuk ke Kreiya
             </h1>
@@ -141,7 +118,7 @@ export default function LoginPage() {
                 type="button"
                 disabled={loadingProvider !== null}
                 onClick={() => handleOAuthLogin("google")}
-                className="kreiya-glossy-soga inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-glass-bar px-5 text-sm font-bold text-soga-ink disabled:opacity-60"
+                className="kreiya-glossy-soga inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-control px-5 text-sm font-bold text-soga-ink disabled:opacity-60"
               >
                 <span>
                   {loadingProvider === "google"
@@ -154,7 +131,7 @@ export default function LoginPage() {
                 type="button"
                 disabled={loadingProvider !== null}
                 onClick={() => handleOAuthLogin("discord")}
-                className="kreiya-glass-control inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-glass-bar px-5 text-sm font-bold text-ink hover:bg-subtle/80 disabled:opacity-60"
+                className="kreiya-glass-control inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-control px-5 text-sm font-bold text-ink hover:bg-subtle/80 disabled:opacity-60"
               >
                 <span>
                   {loadingProvider === "discord"
@@ -178,13 +155,13 @@ export default function LoginPage() {
                 href="/"
                 className="font-semibold text-ink no-underline hover:text-soga"
               >
-                ← Kembali ke Beranda
+                Kembali ke Beranda
               </Link>
               <Link
                 href="/onboarding"
                 className="font-semibold text-tarum no-underline hover:underline"
               >
-                Lihat Onboarding →
+                Lihat Onboarding
               </Link>
             </div>
           </div>
