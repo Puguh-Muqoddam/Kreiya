@@ -876,6 +876,18 @@ export function KreiyaMarketplaceHome() {
               Eksplorasi
             </Link>
             <Link
+              href="/showcase"
+              className="inline-flex min-h-11 items-center rounded-control px-2.5 font-semibold text-ink no-underline hover:text-soga"
+            >
+              Showcase
+            </Link>
+            <Link
+              href="/pro"
+              className="inline-flex min-h-11 items-center rounded-control px-2.5 font-semibold text-ink no-underline hover:text-soga"
+            >
+              Kreator Pro
+            </Link>
+            <Link
               href="/studio"
               className="inline-flex min-h-11 items-center rounded-control px-2.5 font-semibold text-ink no-underline hover:text-soga"
             >

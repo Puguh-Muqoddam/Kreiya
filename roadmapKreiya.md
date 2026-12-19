@@ -169,8 +169,8 @@ Cabang: DISPUTED, CANCELLED (refund untuk porsi yang belum dikerjakan)
 > Seluruh halaman website komersial dan perangkat analitik dibangun tuntas di Bulan 3 (dengan *graceful fallback* lokal) agar website siap 100% sebelum masuk tahap rekrutmen kreator dan aktivasi transaksi live di Bulan 4.
 
 ### Minggu 9: Halaman Kampanye *Kreiya Showcase* & Paket *Kreator Pro*
-- [ ] Halaman `/showcase`: galeri sorotan kreator terverifikasi non-AI dan pengumuman **Kreiya Creative Challenge** beserta form pendaftaran peserta (validasi Zod + notifikasi Resend / fallback lokal)
-- [ ] Halaman `/pro`: rincian transparan paket langganan **Kreator Pro** (featured slot, custom handle/domain, prioritas kurator) dan alur pengajuan/waitlist yang terhubung ke akun `PRO_SUBSCRIPTION` di ledger
+- [x] Halaman `/showcase`: galeri sorotan kreator terverifikasi non-AI dan pengumuman **Kreiya Creative Challenge** beserta form pendaftaran peserta (`ShowcaseHubView.tsx`, `/api/showcase/challenge`, validasi Zod + rate limiter + notifikasi Resend / fallback lokal)
+- [x] Halaman `/pro`: rincian transparan paket langganan **Kreator Pro** (Studio Gratis vs Pro, toggle bulanan/tahunan, alur pengajuan/waitlist `/api/pro/waitlist` yang terhubung ke akun `PRO_SUBSCRIPTION` di ledger)
 
 **Model:** C untuk desain halaman kampanye & pricing transparan, B untuk form, validator Zod, dan integrasi navigasi.
 **Demo:** pengunjung dapat menjelajahi `/showcase`, mendaftar Creative Challenge, dan meninjau paket `/pro`.

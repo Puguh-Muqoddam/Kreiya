@@ -56,28 +56,28 @@ export function GlassNavBar({
               Eksplorasi
             </Link>
             <Link
+              href="/showcase"
+              className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink no-underline transition-colors hover:bg-subtle/70"
+            >
+              Showcase
+            </Link>
+            <Link
+              href="/pro"
+              className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink no-underline transition-colors hover:bg-subtle/70"
+            >
+              Kreator Pro
+            </Link>
+            <Link
               href="/studio"
               className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink no-underline transition-colors hover:bg-subtle/70"
             >
               Studio
             </Link>
             <Link
-              href="/orders/KRY-2026-001"
-              className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink no-underline transition-colors hover:bg-subtle/70"
-            >
-              Order
-            </Link>
-            <Link
               href="/curator"
               className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink no-underline transition-colors hover:bg-subtle/70"
             >
               Kurator
-            </Link>
-            <Link
-              href="/ketentuan"
-              className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink no-underline transition-colors hover:bg-subtle/70"
-            >
-              Ketentuan
             </Link>
           </div>
         </div>
@@ -190,6 +190,20 @@ export function GlassNavBar({
                     className="flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink no-underline hover:bg-subtle/80"
                   >
                     Eksplorasi katalog
+                  </Link>
+                  <Link
+                    href="/showcase"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink no-underline hover:bg-subtle/80"
+                  >
+                    Kreiya Showcase &amp; Challenge
+                  </Link>
+                  <Link
+                    href="/pro"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink no-underline hover:bg-subtle/80"
+                  >
+                    Paket Kreator Pro
                   </Link>
                   <Link
                     href="/studio"

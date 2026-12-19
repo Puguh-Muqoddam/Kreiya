@@ -4,7 +4,7 @@
 - **Posisi Roadmap:**
   - **Bulan 1 (Minggu 1–4):** Seluruh kode & dokumentasi tuntas + pembersihan UI (`unslop`) dan kesiapan build Vercel (`postinstall: prisma generate`).
   - **Bulan 2 (Minggu 5–8):** Seluruh kode inti transaksi, Midtrans escrow, workspace milestone + Proof of Process, chat realtime, PDF lisensi `SHA-256`, panel kurator, payout manual, cron 7 hari, dan hardening tuntas.
-  - **Bulan 3 (Minggu 9–12 — Restrukturisasi: Kelengkapan Halaman Komersial):** Siap dikerjakan berikutnya (`/showcase`, `/pro`, `/b2b`, `/curator/analytics` + ekspor CSV pajak, dan adapter Midtrans Iris) agar seluruh halaman website 100% siap sebelum masuk aktivasi live & Closed Beta di Bulan 4.
+  - **Bulan 3 — Minggu 9 (Kreiya Showcase & Kreator Pro):** `2/2` selesai di kode (`/showcase`, `/pro`, `/api/showcase/challenge`, `/api/pro/waitlist`). Tersisa Minggu 10 (`/b2b`), Minggu 11 (`/curator/analytics` + CSV pajak), dan Minggu 12 (adapter Midtrans Iris & audit akhir) sebelum aktivasi live Bulan 4.
 - **Acuan Utama:** [roadmapKreiya.md](./roadmapKreiya.md) · [DESIGN.md](./DESIGN.md) · [AGENTS.md](./AGENTS.md) · [docs/adr-001-tahap-0.md](./docs/adr-001-tahap-0.md)
 
 ---
@@ -46,14 +46,15 @@ Daftar di bawah ini **belum dikerjakan** dan akan dilengkapi pemilik proyek seca
 - **Minggu 7:** Validasi Zod `src/lib/validators/milestone.ts`, pembagian rilis milestone 0-drift (`computeMilestoneReleaseSchedule`, `buildMilestoneReleaseEntries`) dan koreksi `activeEscrowLiability` di `src/lib/services/ledger.ts`, layanan milestone & agregasi saldo `src/lib/services/milestone.ts`, chat service `src/lib/services/chat.ts`, notifikasi Resend `src/lib/notifications/email.ts`, unggah Proof of Process bucket privat R2 (`uploadProofBufferToR2`, `/api/storage/proof`, TTL 30 hari UU PDP + SHA-256), API `/api/orders/[id]/milestones` & `/api/orders/[id]/messages`, serta workspace interaktif `/orders/[id]` (`OrderWorkspaceView.tsx`, `OrderChatPanel.tsx`) dengan gerbang privasi live DB dan toggle simulasi lokal Kreator/Pembeli.
 - **Minggu 8:** Generator PDF 1.4 Sertifikat Lisensi HKI tanpa dependensi eksternal (`src/lib/license/pdf.ts`, `src/lib/services/license.ts`, `/api/orders/[id]/license/pdf`) dengan sidik jari `SHA-256` & klausul UU HC No. 28/2014 + tombol unduh di `/orders/[id]`; Panel Kurator penuh (`/curator`, `CuratorWorkbench.tsx`, `src/lib/services/curator.ts`, `src/lib/validators/curator.ts`, `/api/curator/actions`) mencakup verifikasi badge `Kreiya-Verified`, laporan indikasi AI, mediasi sengketa (refund parsial menghormati anti-ghosting M1), payout manual `PAYOUT DEBIT`, dan ringkasan pembukuan pajak Agent-Model; Cron harian auto-approve 7 hari & penanda keterlambatan (`src/lib/services/cron.ts`, `/api/cron/orders`, `vercel.json`); serta hardening akhir (`src/lib/security/rate-limit.ts`, `docs/supabase-rls-policies.sql`, `docs/r2-lifecycle-uu-pdp.json`).
 
+- **Minggu 9:** Validator Zod `src/lib/validators/commercial.ts`, data & layanan `src/lib/services/showcase-data.ts` + `src/lib/services/showcase.ts`, endpoint rate-limited `/api/showcase/challenge` & `/api/pro/waitlist`, halaman `/showcase` (`ShowcaseHubView.tsx`) dengan sorotan kreator non-AI & pendaftaran *Kreiya Creative Challenge*, halaman `/pro` (`KreatorProView.tsx`) dengan perbandingan 2 paket (Gratis vs Pro) & form akses awal `PRO_SUBSCRIPTION`, serta tautan navigasi terpadu di `GlassNavBar`, `WireframeShell`, dan footer.
+
 ---
 
-## 3. Arah Lanjutan Aman untuk Antigravity (Bulan 3: Website 100% Ready — Minggu 9–12)
+## 3. Arah Lanjutan Aman untuk Antigravity (Bulan 3: Minggu 10–12)
 
-Sesuai penyesuaian roadmap terbaru (halaman komersial dibangun dulu di Bulan 3 sebelum rekrutmen & aktivasi live di Bulan 4), pekerjaan kode berikutnya yang aman dikerjakan tanpa akun live adalah:
-1. **Minggu 9 (`/showcase` & `/pro`):** Galeri *Kreiya Showcase* + pendaftaran *Kreiya Creative Challenge*, serta halaman paket langganan **Kreator Pro** (`PRO_SUBSCRIPTION`).
-2. **Minggu 10 (`/b2b`):** Portal *B2B Managed Commission* (margin 12% `B2B_MARGIN`) untuk UMKM/agensi/korporasi beserta antrean tindak lanjut di Panel Kurator.
-3. **Minggu 11 (`/curator/analytics`):** Dashboard Unit Economics & Laporan Pajak Agent-Model (GMV, omzet kena pajak PPh Final 0,5%, pantauan ambang PKP Rp4,8M, net take rate) + ekspor CSV pajak.
-4. **Minggu 12 (Adapter Midtrans Iris & Audit Final):** Adapter payout otomatis Midtrans Iris (dengan fallback manual admin) dan audit konsistensi/performa seluruh halaman website.
+Pekerjaan kode berikutnya yang aman dikerjakan tanpa akun live:
+1. **Minggu 10 (`/b2b`):** Portal *B2B Managed Commission* (margin 12% `B2B_MARGIN`) untuk UMKM/agensi/korporasi beserta antrean tindak lanjut di Panel Kurator.
+2. **Minggu 11 (`/curator/analytics`):** Dashboard Unit Economics & Laporan Pajak Agent-Model (GMV, omzet kena pajak PPh Final 0,5%, pantauan ambang PKP Rp4,8M, net take rate) + ekspor CSV pajak.
+3. **Minggu 12 (Adapter Midtrans Iris & Audit Final):** Adapter payout otomatis Midtrans Iris (dengan fallback manual admin) dan audit konsistensi/performa seluruh halaman website.
 
 Setelah seluruh kode Bulan 3 tuntas, barulah masuk ke **Bulan 4 (Minggu 13–16)**: aktivasi live (Supabase + RLS, R2 + lifecycle 30 hari, Midtrans, Resend, domain `.id`), rekrutmen 30–50 kreator, Closed Beta 100 pembeli awal, dan peluncuran publik.

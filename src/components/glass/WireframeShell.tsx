@@ -4,7 +4,16 @@ import { GlassBar } from "@/components/glass/GlassBar";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export interface WireframeShellProps {
-  activeRoute: "explore" | "kreator" | "brief" | "orders" | "studio" | "curator";
+  activeRoute:
+    | "explore"
+    | "showcase"
+    | "pro"
+    | "b2b"
+    | "kreator"
+    | "brief"
+    | "orders"
+    | "studio"
+    | "curator";
   badge: string;
   title: string;
   subtitle: string;
@@ -18,6 +27,8 @@ const NAV_ITEMS: {
 }[] = [
   { id: "home", label: "Beranda", href: "/" },
   { id: "explore", label: "Eksplorasi", href: "/explore" },
+  { id: "showcase", label: "Showcase", href: "/showcase" },
+  { id: "pro", label: "Kreator Pro", href: "/pro" },
   { id: "studio", label: "Studio", href: "/studio" },
   { id: "orders", label: "Order", href: "/orders/KRY-2026-001" },
   { id: "curator", label: "Kurator", href: "/curator" },
