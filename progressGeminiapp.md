@@ -1,12 +1,10 @@
 # Log Progres & Handoff Kreiya (`progressGeminiapp.md`)
 
-- **Tanggal Pembaruan:** 18 Desember 2026
+- **Tanggal Pembaruan:** 19 Desember 2026
 - **Posisi Roadmap:**
-  - **Bulan 1 (Minggu 1–4):** Seluruh kode & dokumentasi tuntas.
-  - **Bulan 2 — Minggu 5 (Brief & State Machine Order):** `3/3` selesai di kode + hardening keamanan (IDOR, FK `changedById`, row lock `orders FOR UPDATE`).
-  - **Bulan 2 — Minggu 6 (Pembayaran Midtrans & Escrow):** `3/3` selesai di kode (dengan *graceful fallback* lokal saat Supabase & Midtrans dikesampingkan) — helper Snap + verifikasi SHA-512 (`src/lib/payment/midtrans.ts`), append-only ledger & webhook idempoten (`src/lib/services/ledger.ts`, `/api/webhooks/midtrans`, `/api/payments/midtrans/checkout`), serta halaman invoice `/orders/[id]/invoice`.
-  - **Bulan 2 — Minggu 7 (Workspace Milestone & Chat):** `4/4` selesai di kode (dengan *graceful fallback* lokal) — workspace interaktif `/orders/[id]` (`OrderWorkspaceView.tsx`, `OrderChatPanel.tsx`), rilis ledger milestone tanpa selisih pembulatan (`CREATOR_RELEASE` + `CREATOR_PLATFORM_FEE` 5%), unggah Proof of Process bucket privat R2 (`/api/storage/proof`, TTL 30 hari UU PDP + SHA-256), chat Supabase Realtime (`/api/orders/[id]/messages`), dan notifikasi email Resend (`src/lib/notifications/email.ts`).
-  - **Bulan 2 — Minggu 8 (Lisensi PDF, Kurator & Finishing):** `6/6` selesai di kode (**100% kode MVP Bulan 1–2 tuntas**, siap aktivasi akun eksternal dan Closed Beta Bulan 3).
+  - **Bulan 1 (Minggu 1–4):** Seluruh kode & dokumentasi tuntas + pembersihan UI (`unslop`) dan kesiapan build Vercel (`postinstall: prisma generate`).
+  - **Bulan 2 (Minggu 5–8):** Seluruh kode inti transaksi, Midtrans escrow, workspace milestone + Proof of Process, chat realtime, PDF lisensi `SHA-256`, panel kurator, payout manual, cron 7 hari, dan hardening tuntas.
+  - **Bulan 3 (Minggu 9–12 — Restrukturisasi: Kelengkapan Halaman Komersial):** Siap dikerjakan berikutnya (`/showcase`, `/pro`, `/b2b`, `/curator/analytics` + ekspor CSV pajak, dan adapter Midtrans Iris) agar seluruh halaman website 100% siap sebelum masuk aktivasi live & Closed Beta di Bulan 4.
 - **Acuan Utama:** [roadmapKreiya.md](./roadmapKreiya.md) · [DESIGN.md](./DESIGN.md) · [AGENTS.md](./AGENTS.md) · [docs/adr-001-tahap-0.md](./docs/adr-001-tahap-0.md)
 
 ---
@@ -50,9 +48,12 @@ Daftar di bawah ini **belum dikerjakan** dan akan dilengkapi pemilik proyek seca
 
 ---
 
-## 3. Arah Lanjutan Aman untuk Antigravity (Aktivasi Live & Bulan 3 Closed Beta)
+## 3. Arah Lanjutan Aman untuk Antigravity (Bulan 3: Website 100% Ready — Minggu 9–12)
 
-Seluruh kode MVP **Minggu 1 sampai Minggu 8** telah selesai, lolos tes unit, `typecheck`, `lint`, dan `next build --webpack`. Tahap berikutnya menunggu pemilik proyek menyelesaikan konfigurasi manual di Bagian 1:
-1. Isi `.env.local` (Supabase, Cloudflare R2, Midtrans Sandbox, Resend, `CRON_SECRET`), jalankan `npm run db:migrate`, `npm run db:seed`, terapkan `docs/supabase-rls-policies.sql`, dan pasang lifecycle rule `docs/r2-lifecycle-uu-pdp.json`.
-2. Deploy staging ke Vercel (`NEXT_PUBLIC_APP_URL`) dan uji end-to-end satu transaksi nyata pada Midtrans Sandbox (`Brief -> Accept -> Midtrans -> M1 -> M2 -> M3 + Proof -> PDF SHA-256 -> Payout Manual`).
-3. Mulai **Bulan 3 (Closed Beta)** sesuai target `roadmapKreiya.md` (30–50 kreator terverifikasi, 100 pembeli awal, optimasi performa, dan persiapan Fase 2 seperti Midtrans Iris, Kreator Pro, serta portal B2B).
+Sesuai penyesuaian roadmap terbaru (halaman komersial dibangun dulu di Bulan 3 sebelum rekrutmen & aktivasi live di Bulan 4), pekerjaan kode berikutnya yang aman dikerjakan tanpa akun live adalah:
+1. **Minggu 9 (`/showcase` & `/pro`):** Galeri *Kreiya Showcase* + pendaftaran *Kreiya Creative Challenge*, serta halaman paket langganan **Kreator Pro** (`PRO_SUBSCRIPTION`).
+2. **Minggu 10 (`/b2b`):** Portal *B2B Managed Commission* (margin 12% `B2B_MARGIN`) untuk UMKM/agensi/korporasi beserta antrean tindak lanjut di Panel Kurator.
+3. **Minggu 11 (`/curator/analytics`):** Dashboard Unit Economics & Laporan Pajak Agent-Model (GMV, omzet kena pajak PPh Final 0,5%, pantauan ambang PKP Rp4,8M, net take rate) + ekspor CSV pajak.
+4. **Minggu 12 (Adapter Midtrans Iris & Audit Final):** Adapter payout otomatis Midtrans Iris (dengan fallback manual admin) dan audit konsistensi/performa seluruh halaman website.
+
+Setelah seluruh kode Bulan 3 tuntas, barulah masuk ke **Bulan 4 (Minggu 13–16)**: aktivasi live (Supabase + RLS, R2 + lifecycle 30 hari, Midtrans, Resend, domain `.id`), rekrutmen 30–50 kreator, Closed Beta 100 pembeli awal, dan peluncuran publik.

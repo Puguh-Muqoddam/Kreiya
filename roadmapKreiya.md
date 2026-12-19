@@ -2,7 +2,7 @@
 
 > Marketplace komisi seni *human-made* Indonesia berorientasi komersial (*for-profit*) dengan *milestone escrow* Midtrans dan lisensi legal UU Hak Cipta No. 28 Tahun 2014.
 > Pilar brand: **Progressive • Equality • Traditional**.
-> Website dibangun dalam **8 minggu pertama**. Bulan ke-3 dan ke-4 dipakai untuk closed beta, peluncuran publik, dan optimasi profit/unit economics.
+> Website inti (MVP transaksi) dibangun dalam **8 minggu pertama** (Bulan 1 sampai 2). **Bulan ke-3** menyelesaikan seluruh halaman komersial (Showcase, B2B 12%, Dashboard Unit Economics & Pajak, kesiapan Midtrans Iris) agar website 100% siap pakai sebelum rekrutmen. **Bulan ke-4** dipakai untuk aktivasi layanan live, closed beta kreator & pembeli, dan peluncuran publik.
 > Satu sprint = 1 minggu, dan setiap sprint harus selesai dengan sesuatu yang bisa didemokan.
 
 Dokumen acuan: [docs/adr-001-tahap-0.md](docs/adr-001-tahap-0.md) · [DESIGN.md](DESIGN.md) · [implementation.md](implementation.md)
@@ -164,28 +164,51 @@ Cabang: DISPUTED, CANCELLED (refund untuk porsi yang belum dikerjakan)
 
 ---
 
-## Bulan 3 — Closed Beta
+## Bulan 3 — Kelengkapan Halaman Komersial (Website 100% Ready)
 
-| Minggu | Kegiatan | Model |
-| :--- | :--- | :--- |
-| 9 | Rekrut dan verifikasi 30–50 kreator, workshop singkat HKI dan lisensi | B untuk materi dan email undangan |
-| 10–11 | 100 pembeli awal, pantau transaksi nyata, perbaiki bug harian, kumpulkan feedback | D untuk bug sulit, B untuk perbaikan harian |
-| 12 | Optimasi gambar dan performa mobile, aktifkan payout otomatis (Midtrans Iris), perbaikan UX | C untuk UX, A untuk payout |
+> Seluruh halaman website komersial dan perangkat analitik dibangun tuntas di Bulan 3 (dengan *graceful fallback* lokal) agar website siap 100% sebelum masuk tahap rekrutmen kreator dan aktivasi transaksi live di Bulan 4.
 
-**Target:** 30 kreator terverifikasi · 50 transaksi sukses · rata-rata waktu pengerjaan ≤ 14 hari · kepuasan ≥ 4.0/5.0
+### Minggu 9: Halaman Kampanye *Kreiya Showcase* & Paket *Kreator Pro*
+- [ ] Halaman `/showcase`: galeri sorotan kreator terverifikasi non-AI dan pengumuman **Kreiya Creative Challenge** beserta form pendaftaran peserta (validasi Zod + notifikasi Resend / fallback lokal)
+- [ ] Halaman `/pro`: rincian transparan paket langganan **Kreator Pro** (featured slot, custom handle/domain, prioritas kurator) dan alur pengajuan/waitlist yang terhubung ke akun `PRO_SUBSCRIPTION` di ledger
+
+**Model:** C untuk desain halaman kampanye & pricing transparan, B untuk form, validator Zod, dan integrasi navigasi.
+**Demo:** pengunjung dapat menjelajahi `/showcase`, mendaftar Creative Challenge, dan meninjau paket `/pro`.
+
+### Minggu 10: Portal *B2B Managed Commission* (Margin 12%)
+- [ ] Halaman `/b2b`: form kebutuhan proyek UMKM, agensi, atau korporasi (jumlah aset, cakupan lisensi komersial/eksklusif, target tenggat, rentang anggaran) dengan kalkulator estimasi biaya + margin kelola **12%** (`B2B_MARGIN`)
+- [ ] Service `src/lib/services/b2b.ts`, validator `src/lib/validators/b2b.ts`, endpoint `/api/b2b/inquiries`, dan antrean tindak lanjut proyek B2B di Panel Kurator/Admin (`/curator`)
+
+**Model:** B untuk halaman dan form B2B, A untuk kalkulasi margin 12% & pemisahan pencatatan `B2B_MARGIN`.
+**Demo:** klien UMKM/korporasi mengirim permintaan proyek B2B dan langsung muncul di antrean pencocokan kurator.
+
+### Minggu 11: Dashboard Unit Economics & Laporan Pajak Agent-Model
+- [ ] Halaman `/curator/analytics`: metrik langsung dari agregasi `ledger_entries` (GMV escrow, *Net Platform Revenue* / omzet kena pajak, estimasi PPh Final UMKM 0,5% PP 55/2022, pemantauan ambang PKP Rp4,8M, *net take rate* di luar MDR, dan performa order)
+- [ ] Endpoint ekspor CSV laporan pembukuan pajak Agent-Model (`/api/curator/tax-report.csv`) yang memisahkan akun pass-through (non-omzet) dari akun pendapatan platform (omzet pajak)
+
+**Model:** A untuk query agregasi metrik keuangan & skema laporan pajak, B untuk halaman analitik dan ekspor CSV.
+**Demo:** admin membuka `/curator/analytics` dan mengunduh file CSV pembukuan pajak siap serah ke konsultan pajak.
+
+### Minggu 12: Adapter Payout *Midtrans Iris*, Optimasi Mobile & Audit Website Siap Rilis
+- [ ] Adapter payout otomatis **Midtrans Iris** (`src/lib/payment/iris.ts` + endpoint payout dengan fallback ke payout manual admin saat kredensial Iris belum diisi)
+- [ ] Optimasi performa mobile, konsistensi navigasi seluruh halaman (`/`, `/explore`, `/showcase`, `/b2b`, `/pro`, `/studio`, `/orders/[id]`, `/curator`, `/curator/analytics`, `/ketentuan`), serta audit akhir `kreiya-sprint-verify` dan `antislop`
+
+**Model:** A untuk adapter payout Midtrans Iris & audit keamanan, C untuk polesan mobile & aksesibilitas.
+**Demo:** **Website Kreiya 100% lengkap seluruh halaman dan siap aktivasi layanan live.**
 
 ---
 
-## Bulan 4 — Peluncuran Komersial & Optimasi Profit
+## Bulan 4 — Aktivasi Live, Closed Beta & Peluncuran Komersial
 
 | Minggu | Kegiatan | Model |
 | :--- | :--- | :--- |
-| 13 | Peluncuran publik, *Kreiya Showcase*, dan kampanye *Kreiya Creative Challenge* | C untuk halaman kampanye |
-| 14 | Halaman B2B Managed Commission (margin 12%): form kebutuhan UMKM, agensi, atau korporasi, dicocokkan manual | B |
-| 15 | Dashboard unit economics & analitik: GMV, *net platform revenue* (omzet pajak), take rate, retensi, dan pendapatan kreator | B, atau A untuk query metrik & ekspor laporan pajak |
-| 16 | Audit unit economics, pembukuan ledger/pajak agent-model, dan rencana scale-up Fase 2 (**Kreator Pro** subscription & Iris payout) | B untuk penyusunan, A untuk analisis |
+| 13 | Aktivasi akun & infrastruktur live (Supabase migrate/seed/RLS, Cloudflare R2 + TTL 30 hari, Midtrans Sandbox -> Production, Resend, `CRON_SECRET`, domain `.id`) & tinjauan konsultan hukum/pajak | B untuk konfigurasi & smoke test live, A untuk review keamanan produksi |
+| 14 | Rekrut dan verifikasi 30–50 kreator awal di produksi, workshop singkat HKI dan lisensi UU No. 28/2014 | B untuk materi dan email undangan |
+| 15 | Closed Beta bersama 100 pembeli awal, pantau transaksi nyata, perbaiki bug harian, kumpulkan feedback | D untuk bug sulit, B untuk perbaikan harian |
+| 16 | Peluncuran publik penuh, aktifkan kampanye *Kreiya Creative Challenge*, aktifkan payout Midtrans Iris, serta audit unit economics & pembukuan pajak perdana | A untuk audit unit economics/pajak, B untuk penyesuaian operasional |
 
-**Target:** 50+ kreator terverifikasi non-AI · 50+ transaksi sukses · 3 mitra UMKM + 1 korporasi · *net take rate* ≥ 8% di luar MDR · retensi ≥ 60%
+**Target Closed Beta (Minggu 14–15):** 30 kreator terverifikasi · 50 transaksi sukses · rata-rata waktu pengerjaan ≤ 14 hari · kepuasan ≥ 4.0/5.0  
+**Target Peluncuran Komersial (Minggu 16+):** 50+ kreator terverifikasi non-AI · 3 mitra UMKM + 1 korporasi · *net take rate* ≥ 8% di luar MDR · retensi ≥ 60%
 
 ---
 
