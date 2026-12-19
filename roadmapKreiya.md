@@ -200,6 +200,8 @@ Cabang: DISPUTED, CANCELLED (refund untuk porsi yang belum dikerjakan)
 
 ## Bulan 4 — Aktivasi Live, Closed Beta & Peluncuran Komersial
 
+> **Paket Kesiapan Bulan 4 (Pre-Activation) sudah tersedia di repo:** model Prisma + RLS untuk `b2b_inquiries`, `challenge_submissions`, dan `pro_waitlist_entries`; endpoint `/api/health`; skrip `npm run env:check`; runbook [docs/panduan-aktivasi-live-bulan-4.md](docs/panduan-aktivasi-live-bulan-4.md); serta kit operasional [docs/bulan-4-closed-beta-kit.md](docs/bulan-4-closed-beta-kit.md).
+
 | Minggu | Kegiatan | Model |
 | :--- | :--- | :--- |
 | 13 | Aktivasi akun & infrastruktur live (Supabase migrate/seed/RLS, Cloudflare R2 + TTL 30 hari, Midtrans Sandbox -> Production, Resend, `CRON_SECRET`, domain `.id`) & tinjauan konsultan hukum/pajak | B untuk konfigurasi & smoke test live, A untuk review keamanan produksi |

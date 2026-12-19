@@ -87,6 +87,38 @@ enum ReportStatus {
   DISMISSED
 }
 
+enum B2BOrganizationType {
+  UMKM
+  AGENSI
+  KORPORASI
+  INSTANSI
+}
+
+enum B2BAssetType {
+  BRAND_MASCOT
+  PACKAGING_ART
+  CAMPAIGN_KEY_VISUAL
+  VTUBER_CORPORATE
+}
+
+enum B2BInquiryStatus {
+  NEW_INQUIRY
+  MATCHING_CREATOR
+  QUOTED
+  CLOSED
+}
+
+enum ChallengeTrack {
+  NUSANTARA_KONTEMPORER
+  KARAKTER_ORISINAL
+  CERITA_VISUAL
+}
+
+enum ProBillingCycle {
+  MONTHLY
+  ANNUAL
+}
+
 model User {
   id                  String    @id @default(uuid())
   authUserId          String?   @unique @map("auth_user_id")
@@ -307,4 +339,64 @@ model Report {
 
   @@index([status, createdAt])
   @@map("reports")
+}
+
+model B2BInquiry {
+  id                        String              @id @default(uuid())
+  ticketNumber              String              @unique @map("ticket_number")
+  organizationName          String              @map("organization_name")
+  organizationType          B2BOrganizationType @map("organization_type")
+  contactName               String              @map("contact_name")
+  contactEmail              String              @map("contact_email")
+  contactPhone              String?             @map("contact_phone")
+  assetType                 B2BAssetType        @map("asset_type")
+  assetCount                Int                 @map("asset_count")
+  licenseType               LicenseType         @map("license_type")
+  targetDeadlineDays        Int                 @map("target_deadline_days")
+  needNda                   Boolean             @default(false) @map("need_nda")
+  projectBrief              String              @map("project_brief")
+  creatorEscrowPoolIdr      Decimal             @db.Decimal(12, 2) @map("creator_escrow_pool_idr")
+  b2bManagedMarginIdr       Decimal             @db.Decimal(12, 2) @map("b2b_managed_margin_idr")
+  estimatedTotalContractIdr Decimal             @db.Decimal(12, 2) @map("estimated_total_contract_idr")
+  status                    B2BInquiryStatus    @default(NEW_INQUIRY)
+  assignedCreatorHandle     String?             @map("assigned_creator_handle")
+  curatorNote               String?             @map("curator_note")
+  createdAt                 DateTime            @default(now()) @map("created_at")
+  updatedAt                 DateTime            @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([contactEmail])
+  @@map("b2b_inquiries")
+}
+
+model ChallengeSubmission {
+  id                 String         @id @default(uuid())
+  ticketId           String         @unique @map("ticket_id")
+  fullName           String         @map("full_name")
+  creatorHandle      String         @map("creator_handle")
+  email              String
+  themeTrack         ChallengeTrack @map("theme_track")
+  portfolioUrl       String?        @map("portfolio_url")
+  conceptSummary     String         @map("concept_summary")
+  humanMadeConfirmed Boolean        @default(true) @map("human_made_confirmed")
+  createdAt          DateTime       @default(now()) @map("created_at")
+
+  @@index([themeTrack, createdAt])
+  @@index([creatorHandle])
+  @@map("challenge_submissions")
+}
+
+model ProWaitlistEntry {
+  id                      String          @id @default(uuid())
+  requestId               String          @unique @map("request_id")
+  creatorHandle           String          @map("creator_handle")
+  email                   String
+  billingCycle            ProBillingCycle @map("billing_cycle")
+  monthlyCommissionVolume String          @map("monthly_commission_volume")
+  desiredFeatures         String[]        @default([]) @map("desired_features")
+  createdAt               DateTime        @default(now()) @map("created_at")
+
+  @@index([billingCycle, createdAt])
+  @@index([creatorHandle])
+  @@map("pro_waitlist_entries")
 }

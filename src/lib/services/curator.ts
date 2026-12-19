@@ -18,7 +18,8 @@ import {
 } from "@/lib/payment/iris";
 import {
   listB2BInquiries,
-  triageB2BInquiryLocal,
+  listB2BInquiriesLive,
+  triageB2BInquiryLive,
   type B2BInquiryDTO,
 } from "@/lib/services/b2b";
 import {
@@ -308,7 +309,7 @@ export async function getCuratorWorkbenchData(): Promise<CuratorWorkbenchDTO> {
             availableBalance: Math.max(0, bal.released - bal.paidOut),
           };
         }),
-        b2bQueue: listB2BInquiries(),
+        b2bQueue: await listB2BInquiriesLive(),
         taxSummary: {
           escrowHoldTotal: taxSummaryRaw.passThrough.escrowHoldTotal,
           creatorReleaseTotal: taxSummaryRaw.passThrough.creatorReleaseTotal,
@@ -707,7 +708,7 @@ export async function executeCuratorActionLive(params: {
   }
 
   if (input.action === "TRIAGE_B2B") {
-    const res = triageB2BInquiryLocal({
+    const res = await triageB2BInquiryLive({
       inquiryId: input.inquiryId,
       status: input.status,
       assignedCreatorHandle: input.assignedCreatorHandle,

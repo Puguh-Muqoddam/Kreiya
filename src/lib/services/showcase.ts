@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { prisma } from "@/lib/db/prisma";
 import { sendOrderLifecycleEmail } from "@/lib/notifications/email";
 import {
   CREATIVE_CHALLENGE_TRACKS,
@@ -20,6 +21,28 @@ export async function registerCreativeChallenge(
     (t) => t.id === input.themeTrack
   );
 
+  let persistenceMode: "live_db" | "local_preview" = "local_preview";
+
+  if (process.env.DATABASE_URL?.trim()) {
+    try {
+      await prisma.challengeSubmission.create({
+        data: {
+          ticketId,
+          fullName: input.fullName,
+          creatorHandle: input.creatorHandle,
+          email: input.email,
+          themeTrack: input.themeTrack,
+          portfolioUrl: input.portfolioUrl || null,
+          conceptSummary: input.conceptSummary,
+          humanMadeConfirmed: input.humanMadeConfirmed,
+        },
+      });
+      persistenceMode = "live_db";
+    } catch {
+      // Fallback aman saat DB belum dimigrasi
+    }
+  }
+
   const emailRes = await sendOrderLifecycleEmail({
     to: input.email,
     recipientName: input.fullName,
@@ -34,6 +57,7 @@ export async function registerCreativeChallenge(
     ticketId,
     creatorHandle: input.creatorHandle,
     trackLabel: trackMeta?.label ?? input.themeTrack,
+    persistenceMode,
     emailMode: emailRes.mode,
     message: `Pendaftaran berhasil dicatat dengan tiket ${ticketId}. Hak cipta karya tetap sepenuhnya milik peserta (UU HC No. 28/2014).`,
   };
@@ -43,6 +67,26 @@ export async function submitKreatorProInterest(input: ProInterestInput) {
   const suffix = crypto.randomBytes(3).toString("hex").toUpperCase();
   const requestId = `KRY-PRO-${new Date().getFullYear()}-${suffix}`;
   const plan = PRO_PRICING[input.billingCycle];
+
+  let persistenceMode: "live_db" | "local_preview" = "local_preview";
+
+  if (process.env.DATABASE_URL?.trim()) {
+    try {
+      await prisma.proWaitlistEntry.create({
+        data: {
+          requestId,
+          creatorHandle: input.creatorHandle,
+          email: input.email,
+          billingCycle: input.billingCycle,
+          monthlyCommissionVolume: input.monthlyCommissionVolume,
+          desiredFeatures: input.desiredFeatures,
+        },
+      });
+      persistenceMode = "live_db";
+    } catch {
+      // Fallback aman saat DB belum dimigrasi
+    }
+  }
 
   const emailRes = await sendOrderLifecycleEmail({
     to: input.email,
@@ -59,6 +103,7 @@ export async function submitKreatorProInterest(input: ProInterestInput) {
     creatorHandle: input.creatorHandle,
     planSummary: plan.billingLabel,
     ledgerAccount: "PRO_SUBSCRIPTION" as const,
+    persistenceMode,
     emailMode: emailRes.mode,
     message: `Permintaan Kreator Pro (${plan.billingLabel}) untuk @${input.creatorHandle} tercatat dengan nomor ${requestId}.`,
   };
