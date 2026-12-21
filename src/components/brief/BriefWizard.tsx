@@ -151,13 +151,13 @@ export function BriefWizard({ service }: { service: BriefServiceSummary }) {
         <SurfaceCard className="p-5 sm:p-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="m-0 font-serif text-lg font-bold text-ink">
-              Wizard Lisensi Hak Cipta (UU No. 28/2014)
+              Pilih Cakupan Lisensi
             </h2>
             <Link
               href="/ketentuan"
               className="text-xs font-bold text-tarum no-underline hover:underline"
             >
-              Baca rincian klausul →
+              Baca detail ketentuan
             </Link>
           </div>
 
@@ -206,10 +206,10 @@ export function BriefWizard({ service }: { service: BriefServiceSummary }) {
             })}
           </div>
 
-          {/* Payment Method Estimator for MDR Pass-Through */}
+          {/* Payment Method Estimator */}
           <div className="mt-5 border-t border-hairline pt-4">
             <span className="mb-2 block text-xs font-bold text-ink">
-              Estimasi metode pembayaran Midtrans (MDR pass-through)
+              Estimasi metode pembayaran
             </span>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {(Object.keys(PAYMENT_MDR_META) as PaymentMethodEstimate[]).map(
@@ -254,8 +254,7 @@ export function BriefWizard({ service }: { service: BriefServiceSummary }) {
             <span>
               Saya menyetujui kebijakan karya{" "}
               <strong className="text-ink">100% Human-Made</strong>, sistem
-              milestone escrow Midtrans, dan ketentuan lisensi UU Hak Cipta No.
-              28/2014.
+              escrow bertahap, dan ketentuan lisensi hak cipta Kreiya.
             </span>
           </label>
           {state.fieldErrors?.agreeHumanMadePolicy ? (
@@ -266,14 +265,11 @@ export function BriefWizard({ service }: { service: BriefServiceSummary }) {
         </SurfaceCard>
       </div>
 
-      {/* Right Column: Live Sticky Hybrid Margin-First Breakdown */}
+      {/* Right Column: Live Sticky Cost Summary */}
       <div className="flex flex-col gap-4">
         <SurfaceCard className="sticky top-24 p-5">
-          <span className="kreiya-glass-control mb-2 inline-flex rounded-glass-bar px-2.5 py-0.5 font-mono text-[11px] font-bold text-tarum">
-            HYBRID MARGIN-FIRST · TRANSPARAN
-          </span>
           <h2 className="m-0 font-serif text-lg font-bold text-ink">
-            Ringkasan Escrow Midtrans
+            Ringkasan Biaya &amp; Escrow
           </h2>
           <p className="mt-1 mb-0 text-xs text-ink-muted">
             Pembayaran baru diminta setelah kreator menerima brief dan mengunci
@@ -294,19 +290,19 @@ export function BriefWizard({ service }: { service: BriefServiceSummary }) {
               </span>
             </div>
             <div className="flex justify-between text-ink-muted">
-              <span>Buyer Service Fee (3%, min. Rp3.000)</span>
+              <span>Biaya layanan pembeli (3%, min. Rp3.000)</span>
               <span className="font-mono font-semibold text-ink">
                 {formatIdr(pricing.buyerServiceFee)}
               </span>
             </div>
             <div className="flex justify-between text-ink-muted">
-              <span>Estimasi MDR ({PAYMENT_MDR_META[paymentMethod].label})</span>
+              <span>Estimasi biaya metode bayar ({PAYMENT_MDR_META[paymentMethod].label})</span>
               <span className="font-mono font-semibold text-ink">
                 {formatIdr(pricing.estimatedMdrFee)}
               </span>
             </div>
             <div className="mt-1 flex items-center justify-between border-t border-hairline pt-2 font-bold">
-              <span className="text-ink">Total Estimasi Pembeli</span>
+              <span className="text-ink">Estimasi Total Bayar</span>
               <span className="font-mono text-base text-soga">
                 {formatIdr(pricing.totalBuyerPayable)}
               </span>
@@ -316,10 +312,10 @@ export function BriefWizard({ service }: { service: BriefServiceSummary }) {
           {/* Transparent Creator Payout Split */}
           <div className="kreiya-glass-well mt-3 rounded-2xl p-3.5 text-[11px] text-ink-muted">
             <strong className="mb-1 block text-ink">
-              Transparansi Alokasi Dana Kreator
+              Bagian yang Diterima Kreator
             </strong>
             <div className="flex justify-between">
-              <span>Potongan platform sisi kreator (5%)</span>
+              <span>Biaya platform kreator (5%)</span>
               <span className="font-mono">
                 −{formatIdr(pricing.creatorPlatformFee)}
               </span>
@@ -352,7 +348,7 @@ export function BriefWizard({ service }: { service: BriefServiceSummary }) {
                   href={`/orders/${state.invoiceNumber}`}
                   className="mt-2 inline-flex font-bold text-ink underline"
                 >
-                  Buka Workspace Order {state.invoiceNumber} →
+                  Buka Workspace Order {state.invoiceNumber}
                 </Link>
               ) : null}
             </div>
@@ -362,15 +358,15 @@ export function BriefWizard({ service }: { service: BriefServiceSummary }) {
             <button
               type="submit"
               disabled={isPending}
-              className="kreiya-glossy-soga inline-flex min-h-12 w-full items-center justify-center rounded-glass-bar px-5 text-sm font-bold text-soga-ink disabled:opacity-60"
+              className="kreiya-glossy-soga inline-flex min-h-12 w-full items-center justify-center rounded-control px-5 text-sm font-bold text-soga-ink disabled:opacity-60"
             >
               {isPending ? "Mengirim Brief..." : "Ajukan Brief ke Kreator"}
             </button>
             <Link
               href="/explore"
-              className="kreiya-glass-control inline-flex min-h-10 items-center justify-center rounded-glass-bar px-4 text-xs font-semibold text-ink no-underline"
+              className="kreiya-glass-control inline-flex min-h-11 items-center justify-center rounded-control px-4 text-xs font-semibold text-ink no-underline"
             >
-              Kembali ke Explore
+              Kembali ke Katalog
             </Link>
           </div>
         </SurfaceCard>

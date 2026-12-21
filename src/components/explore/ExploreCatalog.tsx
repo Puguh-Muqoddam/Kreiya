@@ -40,10 +40,9 @@ function formatIdr(amount: number): string {
 
 export function ExploreCatalog({
   initialItems,
-  isLiveDb,
 }: {
   initialItems: ExploreServiceItem[];
-  isLiveDb: boolean;
+  isLiveDb?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
@@ -275,8 +274,7 @@ export function ExploreCatalog({
           </div>
 
           <span className="font-mono text-xs text-ink-muted">
-            {isLiveDb ? "Katalog live" : "Etalase contoh"} · {filtered.length}{" "}
-            layanan
+            {filtered.length} layanan komisi
           </span>
         </div>
       </GlassBar>

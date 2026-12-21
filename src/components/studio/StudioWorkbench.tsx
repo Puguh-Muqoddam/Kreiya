@@ -253,18 +253,18 @@ export function StudioWorkbench({
             {services.length} Layanan
           </span>
           <span className="mt-1 block text-[11px] text-tarum">
-            {isLiveDb ? "Tersinkron ke Supabase" : "Mode pratinjau lokal"}
+            {isLiveDb ? "Aktif di katalog" : "Siap ditayangkan"}
           </span>
         </SurfaceCard>
         <SurfaceCard className="p-4">
           <span className="block text-xs font-semibold text-ink-muted">
-            Dana di Escrow (ESCROW_HOLD)
+            Dana di Escrow
           </span>
           <span className="mt-1.5 block font-mono text-xl font-bold text-ink">
             IDR 900.000
           </span>
           <span className="mt-1 block text-[11px] text-tarum">
-            Agregasi ledger_entries (pass-through)
+            Menunggu persetujuan milestone
           </span>
         </SurfaceCard>
         <SurfaceCard className="p-4">
@@ -299,21 +299,21 @@ export function StudioWorkbench({
               Antrean Brief ({briefs.filter((b) => b.status === "BRIEF_SUBMITTED").length})
             </StudioTabsTrigger>
             <StudioTabsTrigger value="portofolio">
-              Upload Portofolio (WebP + Watermark)
+              Unggah Portofolio
             </StudioTabsTrigger>
           </StudioTabsList>
 
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/@arasati"
-              className="kreiya-glass-control inline-flex min-h-11 items-center rounded-glass-bar px-4 text-xs font-bold text-ink no-underline hover:bg-subtle/80"
+              className="kreiya-glass-control inline-flex min-h-11 items-center rounded-control px-4 text-xs font-bold text-ink no-underline hover:bg-subtle/80"
             >
-              Lihat Profil /@arasati
+              Lihat Profil Publik
             </Link>
             <Button
               variant="primary"
               onClick={openCreateModal}
-              className="rounded-glass-bar"
+              className="rounded-control"
             >
               + Tambah Layanan
             </Button>
@@ -373,7 +373,7 @@ export function StudioWorkbench({
                         disabled={isPending}
                         onClick={() => handleQuickStatus(svc, st)}
                         className={[
-                          "min-h-9 rounded-glass-bar px-3 font-mono text-[11px] font-bold transition-colors",
+                          "min-h-11 rounded-control px-3 font-mono text-[11px] font-bold transition-colors",
                           svc.slotStatus === st
                             ? "kreiya-glossy-soga text-soga-ink"
                             : "kreiya-glass-control text-ink-muted hover:text-ink",
@@ -385,14 +385,14 @@ export function StudioWorkbench({
                     <button
                       type="button"
                       onClick={() => openEditModal(svc)}
-                      className="kreiya-glass-control min-h-9 rounded-glass-bar px-3 text-xs font-bold text-ink hover:bg-subtle/80"
+                      className="kreiya-glass-control min-h-11 rounded-control px-3 text-xs font-bold text-ink hover:bg-subtle/80"
                     >
                       Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDeleteLocal(svc.id)}
-                      className="kreiya-glass-control min-h-9 rounded-glass-bar px-3 text-xs font-bold text-error hover:bg-error-bg"
+                      className="kreiya-glass-control min-h-11 rounded-control px-3 text-xs font-bold text-error hover:bg-error-bg"
                     >
                       Hapus
                     </button>
@@ -473,9 +473,9 @@ export function StudioWorkbench({
                       ) : (
                         <Link
                           href={`/orders/${brief.invoiceNumber}`}
-                          className="kreiya-glass-control inline-flex min-h-10 items-center rounded-glass-bar px-4 text-xs font-bold text-ink no-underline"
+                          className="kreiya-glass-control inline-flex min-h-11 items-center rounded-control px-4 text-xs font-bold text-ink no-underline"
                         >
-                          Buka Workspace Order →
+                          Buka Workspace Order
                         </Link>
                       )}
                     </div>
@@ -490,14 +490,11 @@ export function StudioWorkbench({
         <StudioTabsContent value="portofolio">
           <SurfaceCard className="max-w-2xl p-5 sm:p-6">
             <h2 className="m-0 font-serif text-lg font-bold text-ink">
-              Unggah Portofolio (Konversi WebP + Watermark Otomatis)
+              Unggah Portofolio
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-              Gambar akan diubah ukurannya (maks. 1600px), dibersihkan metadata
-              EXIF, diberi watermark diagonal Kreiya + @handle lewat{" "}
-              <code className="font-mono">sharp</code>, lalu diunggah ke bucket
-              publik Cloudflare R2 dengan header{" "}
-              <code className="font-mono">X-Robots-Tag: noai, noimageai</code>.
+              Gambar otomatis dioptimalkan ke WebP (maks. 1600px), diberi
+              watermark @handle, dan dilindungi dari pengumpulan data AI.
             </p>
 
             <form
@@ -569,10 +566,10 @@ export function StudioWorkbench({
       {/* LIQUID GLASS MODAL WINDOW: Tambah / Edit Layanan */}
       <StudioDialog open={modalOpen} onOpenChange={setModalOpen}>
         <StudioDialogContent
-          badge="CRUD LAYANAN · VALIDASI ZOD"
+          badge="KELOLA LAYANAN"
           size="lg"
           title={editing ? "Edit Layanan Komisi" : "Tambah Layanan Komisi Baru"}
-          description="Atur harga dasar, kuota slot, estimasi pengerjaan, dan tambahan lisensi UU Hak Cipta No. 28/2014."
+          description="Atur harga dasar, kuota slot, estimasi pengerjaan, dan pilihan lisensi."
         >
           <form onSubmit={handleSaveSubmit} className="flex flex-col gap-3.5">
             <InputField

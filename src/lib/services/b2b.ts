@@ -190,7 +190,7 @@ export async function createB2BManagedInquiry(input: CreateB2BInquiryInput) {
     ledgerAccount: "B2B_MARGIN" as const,
     persistenceMode,
     emailMode: emailRes.mode,
-    message: `Permintaan B2B tercatat (${ticketNumber}). Estimasi margin kelola 12% (B2B_MARGIN): Rp${estimate.b2bManagedMarginIdr.toLocaleString("id-ID")}.`,
+    message: `Permintaan proyek B2B tercatat (${ticketNumber}). Estimasi biaya pengelolaan proyek 12%: Rp${estimate.b2bManagedMarginIdr.toLocaleString("id-ID")}.`,
   };
 }
 

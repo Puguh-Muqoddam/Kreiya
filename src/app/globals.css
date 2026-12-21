@@ -34,7 +34,7 @@ html[data-theme="light"] {
   --state-error: #a82828;
   --state-error-bg: rgba(250, 232, 232, 0.92);
 
-  /* Liquid Glass Optical Tokens (Light — Lontar Warm Crystal) */
+  /* Liquid Glass Optical Tokens (Light: Lontar Warm Crystal) */
   --glass-bg: linear-gradient(
     145deg,
     rgba(255, 253, 249, 0.72) 0%,
@@ -126,7 +126,7 @@ html[data-theme="dark"] {
   --state-error: #ff9494;
   --state-error-bg: rgba(58, 24, 26, 0.84);
 
-  /* Liquid Glass Optical Tokens (Dark — iOS 26 Inspired Smoked Liquid Crystal) */
+  /* Liquid Glass Optical Tokens (Dark: iOS 26 Inspired Smoked Liquid Crystal) */
   --glass-bg: linear-gradient(
     145deg,
     rgba(52, 43, 39, 0.64) 0%,

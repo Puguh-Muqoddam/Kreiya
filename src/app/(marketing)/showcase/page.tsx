@@ -6,9 +6,9 @@ export default function ShowcasePage() {
   return (
     <WireframeShell
       activeRoute="showcase"
-      badge="KURASI HUMAN-MADE"
+      badge="KURASI KREATOR"
       title="Kreiya Showcase & Creative Challenge"
-      subtitle="Sorotan karya terverifikasi buatan tangan kreator Indonesia beserta pendaftaran ajang Kreiya Creative Challenge."
+      subtitle="Karya pilihan kreator terverifikasi Indonesia beserta pendaftaran Kreiya Creative Challenge."
     >
       <ShowcaseHubView />
     </WireframeShell>

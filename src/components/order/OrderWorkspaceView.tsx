@@ -324,7 +324,7 @@ export function OrderWorkspaceView({
       if (!res.ok || !data.ok) {
         setBanner({
           tone: "error",
-          text: data.error || "Gagal mengunggah bukti proses ke bucket privat.",
+          text: data.error || "Gagal mengunggah bukti proses.",
         });
         return;
       }
@@ -336,7 +336,7 @@ export function OrderWorkspaceView({
       }
       setBanner({
         tone: "success",
-        text: `${data.message} (Retensi UU PDP sampai ${formatShortDate(data.proofExpiresAt)}).`,
+        text: `Bukti proses berhasil diunggah (akan dihapus otomatis pada ${formatShortDate(data.proofExpiresAt)}).`,
       });
     } catch {
       setBanner({
@@ -360,7 +360,7 @@ export function OrderWorkspaceView({
     );
     setBanner({
       tone: "info",
-      text: `Bukti proses contoh (${demoKey}) dipasang untuk simulasi lokal dengan TTL 30 hari (UU PDP).`,
+      text: "Bukti proses contoh berhasil dilampirkan (berbatas simpan otomatis 30 hari).",
     });
   };
 
@@ -629,9 +629,9 @@ export function OrderWorkspaceView({
             </span>
             <Link
               href={`/orders/${initialWorkspace.invoiceNumber}/invoice`}
-              className="kreiya-glass-control inline-flex min-h-11 items-center rounded-glass-bar px-4 text-xs font-bold text-ink no-underline hover:bg-subtle/80"
+              className="kreiya-glass-control inline-flex min-h-11 items-center rounded-control px-4 text-xs font-bold text-ink no-underline hover:bg-subtle/80"
             >
-              Lihat Invoice &amp; Midtrans
+              Lihat Invoice
             </Link>
           </div>
         </div>
@@ -650,41 +650,41 @@ export function OrderWorkspaceView({
             </p>
           </div>
 
-          {/* Toggle Perspektif Simulasi Lokal (hanya muncul saat mode lokal) */}
+          {/* Toggle Perspektif Pratinjau (hanya muncul saat mode pratinjau) */}
           {!initialWorkspace.isLiveDb ? (
             <div
               role="group"
-              aria-label="Pilih sudut pandang simulasi lokal"
+              aria-label="Pilih sudut pandang pratinjau"
               className="flex flex-wrap items-center gap-1.5"
             >
               <span className="mr-1 text-[11px] font-semibold text-ink-muted">
-                Simulasi Lokal:
+                Pratinjau sebagai:
               </span>
               <button
                 type="button"
                 onClick={() => setActiveRole("ARTIST")}
                 aria-pressed={activeRole === "ARTIST"}
                 className={[
-                  "min-h-11 rounded-glass-bar px-3.5 text-xs font-bold transition-colors",
+                  "min-h-11 rounded-control px-3.5 text-xs font-bold transition-colors",
                   activeRole === "ARTIST"
                     ? "kreiya-glossy-soga text-soga-ink"
                     : "kreiya-glass-control text-ink hover:bg-subtle/80",
                 ].join(" ")}
               >
-                Tampilan Kreator
+                Kreator
               </button>
               <button
                 type="button"
                 onClick={() => setActiveRole("BUYER")}
                 aria-pressed={activeRole === "BUYER"}
                 className={[
-                  "min-h-11 rounded-glass-bar px-3.5 text-xs font-bold transition-colors",
+                  "min-h-11 rounded-control px-3.5 text-xs font-bold transition-colors",
                   activeRole === "BUYER"
                     ? "kreiya-glossy-soga text-soga-ink"
                     : "kreiya-glass-control text-ink hover:bg-subtle/80",
                 ].join(" ")}
               >
-                Tampilan Pembeli
+                Pembeli
               </button>
             </div>
           ) : null}
@@ -820,16 +820,13 @@ export function OrderWorkspaceView({
                       <div className="mt-3 rounded-xl border border-verified/30 bg-verified-bg/60 p-3 text-xs">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-bold text-verified">
-                            Proof of Process Terlampir (Bucket Privat R2)
+                            Bukti Proses Terlampir (Privat)
                           </span>
                           <span className="font-mono text-[11px] text-ink-muted">
-                            TTL UU PDP 30 hari: s.d.{" "}
+                            Dihapus otomatis:{" "}
                             {formatShortDate(effectiveProofExpiry)}
                           </span>
                         </div>
-                        <p className="mt-1 mb-0 break-all font-mono text-[11px] text-ink">
-                          {effectiveProofKey}
-                        </p>
                       </div>
                     ) : null}
 
@@ -895,9 +892,9 @@ export function OrderWorkspaceView({
                                 <button
                                   type="button"
                                   onClick={handleAttachDemoProof}
-                                  className="mt-2 min-h-9 rounded-glass-bar border border-tarum/40 bg-surface px-3 text-[11px] font-semibold text-tarum hover:bg-subtle/70"
+                                  className="mt-2 min-h-11 rounded-control border border-tarum/40 bg-surface px-3 text-[11px] font-semibold text-tarum hover:bg-subtle/70"
                                 >
-                                  Pasang Bukti Proses Contoh (Simulasi)
+                                  Lampirkan Contoh Bukti Proses
                                 </button>
                               ) : null}
                             </div>
@@ -956,10 +953,10 @@ export function OrderWorkspaceView({
                         </p>
                         <p className="m-0 text-[11px] text-ink-muted">
                           {m.sequenceOrder === 1
-                            ? "Menyetujui Milestone 1 akan mencairkan porsi 30% ke ledger kreator dan mengunci pembatalan sepihak (anti-ghosting)."
+                            ? "Menyetujui Milestone 1 akan mencairkan 30% dana ke kreator dan mengunci pembatalan sepihak."
                             : m.sequenceOrder === 3
-                              ? "Menyetujui Milestone 3 menyelesaikan order (COMPLETED), mencairkan sisa 40% hak kreator, dan menyiapkan sertifikat lisensi SHA-256."
-                              : "Menyetujui Milestone 2 akan mencairkan porsi 30% ke ledger kreator."}
+                              ? "Menyetujui Milestone 3 menyelesaikan pesanan, mencairkan sisa 40% dana kreator, dan menerbitkan sertifikat lisensi PDF."
+                              : "Menyetujui Milestone 2 akan mencairkan 30% dana ke kreator."}
                         </p>
 
                         <div>
@@ -1000,7 +997,7 @@ export function OrderWorkspaceView({
                             }
                           >
                             {busyKey === `APPROVE-${m.sequenceOrder}`
-                              ? "Mencatat Ledger..."
+                              ? "Memproses Persetujuan..."
                               : `Setujui Milestone ${m.sequenceOrder} (Cair ${formatIdr(m.creatorNetRelease)})`}
                           </Button>
                           <Button
@@ -1033,9 +1030,8 @@ export function OrderWorkspaceView({
 
                     {m.status === "APPROVED" && m.approvedAt ? (
                       <p className="mt-2.5 mb-0 font-mono text-[11px] text-verified">
-                        Disetujui pada {formatShortDate(m.approvedAt)} ·
-                        CREATOR_RELEASE {formatIdr(m.creatorNetRelease)} tercatat
-                        di ledger.
+                        Disetujui pada {formatShortDate(m.approvedAt)} · Dana{" "}
+                        {formatIdr(m.creatorNetRelease)} cair ke kreator.
                       </p>
                     ) : null}
                   </div>
@@ -1044,10 +1040,10 @@ export function OrderWorkspaceView({
             );
           })}
 
-          {/* Riwayat Audit Order */}
+          {/* Riwayat Aktivitas Pesanan */}
           <SurfaceCard className="p-4 sm:p-5">
             <h2 className="m-0 font-serif text-base font-bold text-ink">
-              Riwayat Audit Status (order_status_history)
+              Riwayat Aktivitas Pesanan
             </h2>
             <ol className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
               {history.map((item) => (
@@ -1070,23 +1066,22 @@ export function OrderWorkspaceView({
           </SurfaceCard>
         </section>
 
-        {/* Kolom Kanan (5 kolom): Ledger Saldo Kreator, Sertifikat HKI, Chat Realtime */}
+        {/* Kolom Kanan (5 kolom): Ringkasan Dana Escrow, Sertifikat Lisensi, Chat */}
         <aside className="flex flex-col gap-5 lg:col-span-5">
-          {/* Agregasi Ledger Append-Only */}
+          {/* Ringkasan Dana Escrow */}
           <SurfaceCard className="p-4 sm:p-5">
             <h2 className="m-0 font-serif text-lg font-bold text-ink">
-              Ledger Escrow &amp; Saldo Kreator
+              Ringkasan Dana Escrow
             </h2>
             <p className="mt-1 mb-3 text-xs text-ink-muted">
-              Dihitung otomatis dari baris append-only{" "}
-              <code className="font-mono text-ink">ledger_entries</code> tanpa
-              mutasi kolom saldo.
+              Dana dicairkan otomatis ke saldo kreator setiap kali kamu
+              menyetujui tahapan milestone.
             </p>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div className="kreiya-glass-well rounded-xl p-3">
                 <span className="block text-[11px] text-ink-muted">
-                  Sisa Escrow Tertahan
+                  Masih Ditahan di Escrow
                 </span>
                 <span className="mt-0.5 block font-mono text-sm font-bold text-ink">
                   {formatIdr(ledgerSummary.remainingEscrowBalance)}
@@ -1094,82 +1089,71 @@ export function OrderWorkspaceView({
               </div>
               <div className="kreiya-glass-well rounded-xl p-3">
                 <span className="block text-[11px] text-ink-muted">
-                  Saldo Kreator Cair
+                  Sudah Cair ke Kreator
                 </span>
                 <span className="mt-0.5 block font-mono text-sm font-bold text-verified">
                   {formatIdr(ledgerSummary.creatorReleasedTotal)}
                 </span>
               </div>
-              <div className="kreiya-glass-well rounded-xl p-3">
-                <span className="block text-[11px] text-ink-muted">
-                  Omzet Pajak Kreiya
-                </span>
-                <span className="mt-0.5 block font-mono text-sm font-bold text-soga">
-                  {formatIdr(ledgerSummary.platformTaxableRevenue)}
-                </span>
-              </div>
-              <div className="kreiya-glass-well rounded-xl p-3">
-                <span className="block text-[11px] text-ink-muted">
-                  MDR Pass-Through
-                </span>
-                <span className="mt-0.5 block font-mono text-sm font-bold text-tarum">
-                  {formatIdr(ledgerSummary.pgMdrPassThroughTotal)}
-                </span>
-              </div>
             </div>
 
-            <ul className="m-0 mt-3.5 flex max-h-56 list-none flex-col gap-2 overflow-y-auto p-0 pr-1">
-              {ledgerEntries.map((row) => (
-                <li
-                  key={row.idempotencyKey}
-                  className="rounded-lg border border-hairline bg-canvas p-2.5 text-[11px]"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono font-bold text-ink">
-                      {row.accountType}
-                    </span>
-                    <span className="font-mono font-bold text-verified">
-                      +{formatIdr(row.amount)}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2 text-[10px]">
-                    <span
-                      className={
-                        row.taxCategory === "PLATFORM_REVENUE"
-                          ? "font-semibold text-soga"
-                          : "font-semibold text-tarum"
-                      }
+            {ledgerEntries.length > 0 ? (
+              <ul className="m-0 mt-3.5 flex max-h-48 list-none flex-col gap-2 overflow-y-auto p-0 pr-1">
+                {ledgerEntries.map((row) => {
+                  const friendlyLabel =
+                    row.accountType === "ESCROW_HOLD"
+                      ? "Dana Masuk Escrow"
+                      : row.accountType === "CREATOR_RELEASE"
+                        ? "Dana Cair ke Kreator"
+                        : row.accountType === "CREATOR_PLATFORM_FEE"
+                          ? "Biaya Platform Kreator (5%)"
+                          : row.accountType === "BUYER_SERVICE_FEE"
+                            ? "Biaya Layanan Pembeli"
+                            : row.accountType === "PG_MDR_PASSTHROUGH"
+                              ? "Biaya Metode Pembayaran"
+                              : row.accountType === "REFUND"
+                                ? "Pengembalian Dana"
+                                : "Catatan Transaksi";
+                  return (
+                    <li
+                      key={row.idempotencyKey}
+                      className="rounded-lg border border-hairline bg-canvas p-2.5 text-[11px]"
                     >
-                      {row.taxCategory === "PLATFORM_REVENUE"
-                        ? "Omzet Platform (Pajak)"
-                        : "Pass-Through (Non-Omzet)"}
-                    </span>
-                    <span className="font-mono text-ink-muted">
-                      {row.createdAtLabel}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-ink">
+                          {friendlyLabel}
+                        </span>
+                        <span className="font-mono font-bold text-verified">
+                          {formatIdr(row.amount)}
+                        </span>
+                      </div>
+                      <span className="mt-0.5 block font-mono text-[10px] text-ink-muted">
+                        {row.createdAtLabel}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
           </SurfaceCard>
 
-          {/* Status Sertifikat Lisensi & HKI */}
+          {/* Status Sertifikat Lisensi */}
           <SurfaceCard className="p-4 sm:p-5">
             <h2 className="m-0 font-serif text-base font-bold text-ink">
-              Sertifikat Lisensi &amp; HKI (UU No. 28/2014)
+              Sertifikat Lisensi Hak Cipta
             </h2>
             <p className="mt-1 mb-0 text-xs text-ink-muted">
               {orderStatus === "COMPLETED"
-                ? "Seluruh milestone selesai. Unduh PDF Sertifikat Lisensi resmi berisi klausul hak moral UU HC No. 28/2014 dan sidik jari SHA-256."
-                : "Kontrak PDF + sidik jari SHA-256 otomatis terbuka setelah Milestone 3 dan bukti proses disetujui."}
+                ? "Pesanan selesai. Unduh sertifikat lisensi PDF resmi sesuai UU Hak Cipta No. 28/2014."
+                : "Sertifikat lisensi PDF resmi tersedia otomatis setelah Milestone 3 disetujui."}
             </p>
             <div className="kreiya-glass-well mt-3 rounded-xl p-3 font-mono text-[11px] text-ink">
-              <div>Tingkat: {initialWorkspace.licenseLabel}</div>
+              <div>Cakupan: {initialWorkspace.licenseLabel}</div>
               <div className="mt-1 break-all text-ink-muted">
-                SHA-256:{" "}
+                Kode keaslian:{" "}
                 {proofSha256Preview
-                  ? `${proofSha256Preview.slice(0, 32)}...`
-                  : "Menunggu unggahan final & bukti proses"}
+                  ? `${proofSha256Preview.slice(0, 24)}...`
+                  : "Terbit saat karya final selesai"}
               </div>
             </div>
             {orderStatus === "COMPLETED" ? (
@@ -1178,16 +1162,16 @@ export function OrderWorkspaceView({
                   href={`/api/orders/${encodeURIComponent(initialWorkspace.invoiceNumber)}/license/pdf${proofSha256Preview ? `?sha256=${encodeURIComponent(proofSha256Preview)}` : ""}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="kreiya-glossy-soga inline-flex min-h-11 w-full items-center justify-center rounded-glass-bar px-4 text-xs font-bold text-soga-ink no-underline"
+                  className="kreiya-glossy-soga inline-flex min-h-11 w-full items-center justify-center rounded-control px-4 text-xs font-bold text-soga-ink no-underline"
                 >
-                  Unduh Sertifikat Lisensi (PDF + SHA-256)
+                  Unduh Sertifikat Lisensi (PDF)
                 </a>
               </div>
             ) : null}
             {lastEmailSubject ? (
               <p className="mt-2.5 mb-0 text-[11px] text-ink-muted">
-                Notifikasi email terakhir:{" "}
-                <span className="font-mono text-ink">{lastEmailSubject}</span>
+                Notifikasi terakhir:{" "}
+                <span className="font-semibold text-ink">{lastEmailSubject}</span>
               </p>
             ) : null}
           </SurfaceCard>

@@ -96,7 +96,7 @@ export function ShowcaseHubView() {
               Sorotan kreator terverifikasi
             </h2>
             <p className="mt-1 mb-0 text-xs text-ink-muted">
-              Contoh kurasi profil kreator non-AI lengkap dengan catatan bukti
+              Kreator terverifikasi buatan tangan lengkap dengan ringkasan bukti
               proses dan tautan langsung ke layanan komisi.
             </p>
           </div>
@@ -235,11 +235,11 @@ export function ShowcaseHubView() {
 
           <SurfaceCard className="p-4 text-xs text-ink-muted">
             <strong className="block text-ink">
-              Ketentuan Integritas &amp; Privasi UU PDP
+              Aturan Karya Asli &amp; Privasi
             </strong>
-            Karya yang memakai Generative AI didiskualifikasi. File kerja mentah
-            atau timelapse bukti proses hanya diperiksa tim kurator dan otomatis
-            dihapus maksimal 30 hari setelah penjurian selesai.
+            Karya yang menggunakan Generative AI tidak dapat ikut serta. File
+            kerja atau timelapse bukti proses hanya diperiksa tim kurator dan
+            otomatis dihapus dalam 30 hari setelah penjurian selesai.
           </SurfaceCard>
         </div>
 

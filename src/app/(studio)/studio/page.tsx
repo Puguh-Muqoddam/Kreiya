@@ -32,9 +32,9 @@ export default async function StudioPage() {
   return (
     <WireframeShell
       activeRoute="studio"
-      badge="MINGGU 5 · /studio"
+      badge="STUDIO KREATOR"
       title="Studio Kreator"
-      subtitle="Kelola layanan komisi (CRUD tervalidasi Zod), terima/tolak brief masuk dengan penguncian slot SELECT ... FOR UPDATE, dan unggah portofolio WebP ber-watermark."
+      subtitle="Kelola layanan komisi, tinjau brief yang masuk, dan unggah karya portofolio studiomu."
     >
       <StudioWorkbench
         initialServices={services}

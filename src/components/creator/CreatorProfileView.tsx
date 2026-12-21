@@ -84,16 +84,16 @@ export function CreatorProfileView({
             {firstOpenService ? (
               <Link
                 href={`/brief/${firstOpenService.id}`}
-                className="kreiya-glossy-soga inline-flex min-h-11 items-center justify-center rounded-glass-bar px-5 text-sm font-bold text-soga-ink no-underline"
+                className="kreiya-glossy-soga inline-flex min-h-11 items-center justify-center rounded-control px-5 text-sm font-bold text-soga-ink no-underline"
               >
                 Ajukan Komisi
               </Link>
             ) : null}
             <Link
-              href="/studio"
-              className="kreiya-glass-control inline-flex min-h-11 items-center justify-center rounded-glass-bar px-4 text-xs font-bold text-ink no-underline hover:bg-subtle/80"
+              href="/explore"
+              className="kreiya-glass-control inline-flex min-h-11 items-center justify-center rounded-control px-4 text-xs font-bold text-ink no-underline hover:bg-subtle/80"
             >
-              Kelola di Studio
+              Kembali ke Katalog
             </Link>
           </div>
         </div>
@@ -110,12 +110,6 @@ export function CreatorProfileView({
               Portofolio ({profile.portfolio.length})
             </StudioTabsTrigger>
           </StudioTabsList>
-
-          <span className="kreiya-glass-control rounded-glass-bar px-3 py-1 font-mono text-[11px] font-semibold text-ink-muted">
-            {profile.isLiveDb
-              ? "Sumber: Database Supabase"
-              : "Sumber: Data Contoh Lokal (DB belum dimigrasi)"}
-          </span>
         </div>
 
         <StudioTabsContent value="komisi">
@@ -192,7 +186,7 @@ export function CreatorProfileView({
                     </span>
                     <Link
                       href={`/brief/${svc.id}`}
-                      className="kreiya-glossy-soga inline-flex min-h-10 items-center justify-center rounded-glass-bar px-4 text-xs font-bold text-soga-ink no-underline"
+                      className="kreiya-glossy-soga inline-flex min-h-11 items-center justify-center rounded-control px-4 text-xs font-bold text-soga-ink no-underline"
                     >
                       Pilih Layanan
                     </Link>
@@ -206,9 +200,8 @@ export function CreatorProfileView({
         <StudioTabsContent value="portofolio">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <p className="m-0 text-xs text-ink-muted">
-              Seluruh pratinjau portofolio dilindungi konversi WebP ber-watermark
-              dan header{" "}
-              <code className="font-mono">X-Robots-Tag: noai, noimageai</code>.
+              Pratinjau portofolio dilengkapi watermark otomatis dan dilindungi
+              dari pengumpulan data AI.
             </p>
           </div>
 

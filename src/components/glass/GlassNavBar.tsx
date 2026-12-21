@@ -79,12 +79,6 @@ export function GlassNavBar({
             >
               Studio
             </Link>
-            <Link
-              href="/curator"
-              className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink no-underline transition-colors hover:bg-subtle/70"
-            >
-              Kurator
-            </Link>
           </div>
         </div>
 
@@ -209,7 +203,7 @@ export function GlassNavBar({
                     onClick={() => setMenuOpen(false)}
                     className="flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink no-underline hover:bg-subtle/80"
                   >
-                    B2B Managed Commission (12%)
+                    Proyek B2B
                   </Link>
                   <Link
                     href="/pro"
@@ -244,7 +238,7 @@ export function GlassNavBar({
                     onClick={() => setMenuOpen(false)}
                     className="flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-ink no-underline hover:bg-subtle/80"
                   >
-                    Biaya, escrow, &amp; HKI
+                    Biaya &amp; Ketentuan
                   </Link>
                   <button
                     type="button"

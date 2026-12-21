@@ -153,18 +153,18 @@ export function OrderChatPanel({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
         <div>
           <h2 className="m-0 font-serif text-base font-bold text-ink">
-            Chat Order Realtime
+            Pesan Pesanan
           </h2>
           <p className="mt-0.5 mb-0 text-[11px] text-ink-muted">
             Diskusi brief, revisi, dan konfirmasi progres komisi.
           </p>
         </div>
-        <span className="kreiya-glass-control rounded-glass-bar px-2.5 py-1 font-mono text-[11px] font-semibold text-tarum">
+        <span className="kreiya-glass-control rounded-control px-2.5 py-1 font-mono text-[11px] font-semibold text-tarum">
           {realtimeStatus === "connected"
-            ? "Realtime Aktif"
+            ? "Terhubung"
             : realtimeStatus === "connecting"
               ? "Menghubungkan..."
-              : "Mode Lokal"}
+              : "Tersimpan"}
         </span>
       </div>
 

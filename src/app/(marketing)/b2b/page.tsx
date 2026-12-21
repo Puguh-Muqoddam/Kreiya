@@ -6,9 +6,9 @@ export default function B2BPage() {
   return (
     <WireframeShell
       activeRoute="b2b"
-      badge="B2B MANAGED COMMISSION · MARGIN 12%"
+      badge="LAYANAN B2B"
       title="Komisi Terkelola untuk UMKM, Agensi & Korporasi"
-      subtitle="Ajukan kebutuhan aset visual human-made dalam skala proyek dengan pencocokan kreator terkurasi, lisensi komersial/eksklusif UU HC No. 28/2014, dan transparansi margin kelola 12%."
+      subtitle="Ajukan kebutuhan aset visual buatan tangan dengan pencocokan kreator terkurasi, jadwal terpantau, dan lisensi resmi."
     >
       <B2BManagedPortalView />
     </WireframeShell>

@@ -100,9 +100,9 @@ export default async function OrderWorkspacePage({
   return (
     <WireframeShell
       activeRoute="orders"
-      badge={`WORKSPACE MILESTONE · ${safeWorkspace.invoiceNumber}`}
+      badge={safeWorkspace.invoiceNumber}
       title={`Workspace Order ${safeWorkspace.invoiceNumber}`}
-      subtitle="Kelola tahapan milestone escrow, unggah pratinjau ber-watermark dan bukti proses privat (UU PDP 30 hari), pantau pencairan ledger otomatis, serta chat order realtime."
+      subtitle="Pantau tahapan progres, tinjau pratinjau karya, unduh sertifikat lisensi, dan diskusikan revisi di satu ruang."
     >
       <OrderWorkspaceView
         initialWorkspace={safeWorkspace}

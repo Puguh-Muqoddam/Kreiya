@@ -9,9 +9,9 @@ export default async function ExplorePage() {
   return (
     <WireframeShell
       activeRoute="explore"
-      badge="MINGGU 4 · /explore"
+      badge="KATALOG KOMISI"
       title="Eksplorasi Katalog Komisi"
-      subtitle="Saring layanan komisi buatan tangan manusia berdasarkan kategori (termasuk Motif Nusantara), batas harga, status slot, dan cakupan lisensi UU HC No. 28/2014."
+      subtitle="Cari layanan karya buatan tangan berdasarkan kategori, batas harga, status slot, dan jenis lisensi."
     >
       <ExploreCatalog initialItems={items} isLiveDb={isLiveDb} />
     </WireframeShell>

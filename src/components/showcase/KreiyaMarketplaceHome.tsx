@@ -453,9 +453,8 @@ export function KreiyaMarketplaceHome() {
             </h1>
             <p className="mt-4 mb-0 max-w-xl text-sm leading-relaxed text-ink-muted sm:text-base">
               Pesan ilustrasi, aset VTuber, dan karya bertema Nusantara langsung
-              ke kreator terverifikasi. Pembayaran ditahan di escrow Midtrans
-              secara bertahap dengan kontrak lisensi sesuai UU Hak Cipta No.
-              28/2014.
+              ke kreator terverifikasi. Pembayaran aman lewat escrow bertahap
+              lengkap dengan sertifikat lisensi resmi.
             </p>
 
             {/* Pencarian Katalog Utama */}
@@ -557,13 +556,13 @@ export function KreiyaMarketplaceHome() {
               <div className="flex items-baseline justify-between gap-3">
                 <dt className="text-ink-muted">Milestone 3 (Final + Bukti Proses)</dt>
                 <dd className="m-0 font-mono font-semibold text-ink">
-                  40% cair · PDF Lisensi SHA-256
+                  40% cair · sertifikat lisensi PDF
                 </dd>
               </div>
               <div className="flex items-baseline justify-between gap-3 border-t border-hairline pt-2.5">
                 <dt className="text-ink-muted">Biaya layanan pembeli</dt>
                 <dd className="m-0 font-mono font-semibold text-tarum">
-                  3% (min. Rp3.000) + MDR aktual
+                  3% (min. Rp3.000) + biaya kanal bayar
                 </dd>
               </div>
             </dl>
@@ -834,9 +833,9 @@ export function KreiyaMarketplaceHome() {
                 Buka etalase komisi dengan kontrak dan kuota slot yang jelas
               </h2>
               <p className="mt-1 mb-0 max-w-2xl text-xs leading-relaxed text-ink-muted sm:text-sm">
-                Atur jumlah slot terbuka sendiri, terima pencairan bertahap dari
-                escrow Midtrans, dan unggah bukti proses privat dengan batas
-                simpan otomatis 30 hari sesuai UU PDP.
+                Atur kuota slot sendiri, terima pencairan bertahap dari escrow,
+                dan simpan bukti proses secara privat dengan hapus otomatis 30
+                hari.
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
@@ -885,7 +884,7 @@ export function KreiyaMarketplaceHome() {
               href="/b2b"
               className="inline-flex min-h-11 items-center rounded-control px-2.5 font-semibold text-ink no-underline hover:text-soga"
             >
-              B2B 12%
+              B2B
             </Link>
             <Link
               href="/pro"
@@ -947,10 +946,10 @@ export function KreiyaMarketplaceHome() {
                 </legend>
                 <div className="mb-2.5 flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-ink">
-                    Cakupan lisensi (UU Hak Cipta No. 28/2014)
+                    Cakupan lisensi
                   </span>
                   <span className="font-mono text-[11px] text-tarum">
-                    Sertifikat PDF + SHA-256
+                    Termasuk sertifikat PDF resmi
                   </span>
                 </div>
                 <div className="flex flex-col gap-2">
@@ -1009,7 +1008,7 @@ export function KreiyaMarketplaceHome() {
                 </div>
                 <div className="mt-1 flex items-center justify-between border-t border-hairline pt-2">
                   <span className="font-bold text-ink">
-                    Estimasi total sebelum MDR kanal bayar
+                    Estimasi total (belum termasuk biaya kanal bayar)
                   </span>
                   <span className="font-mono text-base font-bold text-soga">
                     {formatIdr(activeTotalEscrow)}
@@ -1073,12 +1072,12 @@ export function KreiyaMarketplaceHome() {
             </li>
             <li className="kreiya-glass-well rounded-control p-3.5">
               <strong className="block text-xs font-bold text-ink">
-                3. Verifikasi bukti proses dan sertifikat SHA-256
+                3. Bukti proses asli dan sertifikat lisensi
               </strong>
               <p className="mt-1 mb-0 text-xs leading-relaxed text-ink-muted">
-                Milestone final menyertakan bukti proses privat berbatas simpan
-                30 hari (UU PDP) dan menerbitkan sertifikat lisensi PDF dengan
-                sidik jari SHA-256.
+                Tahap final menyertakan bukti proses pengerjaan manual yang
+                otomatis terhapus dalam 30 hari, serta sertifikat lisensi PDF
+                resmi untuk pembeli.
               </p>
             </li>
           </ol>

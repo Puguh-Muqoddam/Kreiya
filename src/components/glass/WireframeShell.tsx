@@ -20,7 +20,7 @@ export interface WireframeShellProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS: {
+const PUBLIC_NAV_ITEMS: {
   id: WireframeShellProps["activeRoute"] | "home";
   label: string;
   href: string;
@@ -31,7 +31,6 @@ const NAV_ITEMS: {
   { id: "b2b", label: "B2B", href: "/b2b" },
   { id: "pro", label: "Kreator Pro", href: "/pro" },
   { id: "studio", label: "Studio", href: "/studio" },
-  { id: "curator", label: "Kurator", href: "/curator" },
 ];
 
 export function WireframeShell({
@@ -68,7 +67,13 @@ export function WireframeShell({
             </Link>
 
             <div className="flex max-w-full items-center gap-1 overflow-x-auto">
-              {NAV_ITEMS.map((item) => {
+              {(activeRoute === "curator"
+                ? [
+                    ...PUBLIC_NAV_ITEMS,
+                    { id: "curator" as const, label: "Kurator", href: "/curator" },
+                  ]
+                : PUBLIC_NAV_ITEMS
+              ).map((item) => {
                 const isActive = item.id === activeRoute;
                 return (
                   <Link

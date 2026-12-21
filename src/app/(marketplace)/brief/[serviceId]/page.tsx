@@ -14,9 +14,9 @@ export default async function BriefPage({ params }: BriefPageProps) {
   return (
     <WireframeShell
       activeRoute="brief"
-      badge={`MINGGU 5 · /brief/${service.id}`}
-      title="Form Brief & Wizard Lisensi"
-      subtitle="Ajukan brief komisi terstruktur dengan kalkulasi transparan Hybrid Margin-First (harga dasar + lisensi + Buyer Service Fee 3% min. Rp3.000 + estimasi MDR Midtrans)."
+      badge="FORM BRIEF"
+      title="Form Brief & Pilih Lisensi"
+      subtitle="Lengkapi detail proyek dan pilih cakupan lisensi sebelum mengirim permintaan ke kreator."
     >
       <BriefWizard service={service} />
     </WireframeShell>

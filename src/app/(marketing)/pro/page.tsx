@@ -6,9 +6,9 @@ export default function KreatorProPage() {
   return (
     <WireframeShell
       activeRoute="pro"
-      badge="LANGGANAN OPSIONAL · PRO_SUBSCRIPTION"
+      badge="KREATOR PRO"
       title="Kreator Pro untuk Studio Berkembang"
-      subtitle="Sorotan etalase, prioritas pemeriksaan kurator, domain khusus, dan analitik performa tanpa mengubah jaminan escrow maupun hak cipta kreator."
+      subtitle="Sorotan di katalog, prioritas verifikasi, domain khusus, dan ringkasan performa untuk studiomu."
     >
       <KreatorProView />
     </WireframeShell>

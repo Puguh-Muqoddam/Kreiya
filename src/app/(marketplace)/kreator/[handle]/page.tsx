@@ -16,9 +16,9 @@ export default async function CreatorProfilePage({
   return (
     <WireframeShell
       activeRoute="kreator"
-      badge={`MINGGU 3 · /@${profile.handle}`}
+      badge={`/@${profile.handle}`}
       title={`Etalase Kreator @${profile.handle}`}
-      subtitle="Halaman publik kreator dengan rewrite /@username, badge Kreiya-Verified (Human-Made), daftar layanan komisi, serta galeri portofolio ber-watermark."
+      subtitle="Daftar layanan komisi aktif dan portofolio karya buatan tangan."
     >
       <CreatorProfileView profile={profile} />
     </WireframeShell>

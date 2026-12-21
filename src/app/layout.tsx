@@ -21,10 +21,25 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const appUrl =
+  process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://kreiya.id";
+
 export const metadata: Metadata = {
-  title: "Kreiya: Marketplace Komisi Seni Human-Made & Lisensi HKI Indonesia",
+  metadataBase: new URL(appUrl),
+  title: {
+    default: "Kreiya: Marketplace Komisi Seni Buatan Tangan Indonesia",
+    template: "%s | Kreiya",
+  },
   description:
-    "Platform komisi karya seni digital dan tradisional buatan tangan manusia (100% Human-Made) dengan Proof of Process, Milestone Escrow Midtrans, dan kontrak lisensi UU Hak Cipta No. 28/2014.",
+    "Pesan ilustrasi, aset VTuber, dan karya seni 100% buatan tangan dari kreator terverifikasi Indonesia dengan escrow bertahap dan sertifikat lisensi resmi.",
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: "Kreiya",
+    title: "Kreiya: Marketplace Komisi Seni Buatan Tangan Indonesia",
+    description:
+      "Pesan ilustrasi, aset VTuber, dan karya seni 100% buatan tangan dari kreator terverifikasi Indonesia dengan escrow bertahap dan sertifikat lisensi resmi.",
+  },
 };
 
 export const viewport: Viewport = {

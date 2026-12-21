@@ -12,17 +12,17 @@ import type {
 } from "@/lib/validators/commercial";
 
 const FREE_ITEMS = [
-  "Profil publik /@handle lengkap dengan tab Komisi dan Portofolio ber-watermark WebP",
-  "Manajemen kuota slot komisi otomatis (OPEN, WAITLIST, FULL) dengan kunci transaksi",
-  "Escrow Midtrans 3 milestone (30% · 30% · 40%) dan kunci anti-ghosting setelah Sketsa disetujui",
-  "Sertifikat lisensi PDF + sidik jari SHA-256 sesuai UU Hak Cipta No. 28 Tahun 2014",
-  "Potongan platform transparan 5% saat dana cair, tanpa biaya bulanan",
+  "Halaman profil /@handle dengan tab Komisi dan Portofolio ber-watermark otomatis",
+  "Pengaturan kuota slot komisi (Buka, Waitlist, Penuh)",
+  "Escrow bertahap 3 milestone (30% · 30% · 40%) dengan proteksi anti-ghosting",
+  "Sertifikat lisensi PDF resmi untuk setiap pesanan selesai",
+  "Potongan platform 5% saat dana cair, tanpa biaya bulanan",
 ];
 
 const PRO_ITEMS = [
-  "Semua fitur Studio Gratis tetap aktif dengan potongan komisi 5% yang sama dan transparan",
-  "Hingga 2 slot sorotan di bagian atas katalog Eksplorasi dan Kreiya Showcase",
-  "Antrean prioritas pemeriksaan badge Kreiya-Verified dan mediasi kurator",
+  "Semua fitur Studio Gratis dengan potongan komisi 5% yang tetap sama",
+  "Hingga 2 slot sorotan di bagian atas katalog Eksplorasi dan Showcase",
+  "Antrean prioritas untuk verifikasi badge dan bantuan kurator",
   "Dukungan tautan domain khusus untuk halaman portofolio studiomu",
   "Ringkasan performa kunjungan katalog dan konversi brief bulanan",
 ];
@@ -237,9 +237,8 @@ export function KreatorProView() {
               >
                 Ajukan akses awal Kreator Pro
               </a>
-              <p className="m-0 text-center font-mono text-[11px] text-ink-muted">
-                Akun ledger: PRO_SUBSCRIPTION (pendapatan platform, terpisah dari
-                dana escrow)
+              <p className="m-0 text-center text-[11px] text-ink-muted">
+                Opsional, dapat dibatalkan kapan saja tanpa memengaruhi saldo komisi.
               </p>
             </div>
           </LiquidGlassPanel>
@@ -260,18 +259,16 @@ export function KreatorProView() {
             Daftar akses awal Kreator Pro
           </h2>
           <p className="mt-2 mb-0 text-sm leading-relaxed text-ink-muted">
-            Pembayaran langganan Kreator Pro aktif bersamaan dengan peluncuran
-            Midtrans produksi. Daftarkan handle studiomu sekarang agar menjadi
-            gelombang pertama yang mendapat slot sorotan.
+            Kreator Pro segera dibuka untuk gelombang pertama. Daftarkan handle
+            studiomu agar mendapat kabar begitu aktivasi tersedia.
           </p>
 
           <SurfaceCard className="mt-4 p-4 text-xs text-ink-muted">
             <strong className="block text-ink">
-              Transparansi Pembukuan ADR-001
+              Tanpa potongan tambahan
             </strong>
-            Biaya langganan <code className="font-mono text-ink">PRO_SUBSCRIPTION</code>{" "}
-            dicatat sebagai pendapatan platform Kreiya dan sama sekali tidak
-            bercampur dengan dana titipan komisi kreator di escrow.
+            Biaya langganan Kreator Pro terpisah dari saldo komisimu dan tidak
+            mengubah potongan komisi standar 5%.
           </SurfaceCard>
         </div>
 

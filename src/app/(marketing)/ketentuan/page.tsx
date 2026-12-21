@@ -74,26 +74,17 @@ export default function KetentuanPage() {
         className="mx-auto max-w-5xl px-3 pt-8 pb-16 sm:px-6"
       >
         <h1 className="m-0 font-serif text-2xl font-bold tracking-tight text-ink sm:text-4xl">
-          Ketentuan Platform, Skema Biaya &amp; Lisensi HKI
+          Biaya, Escrow &amp; Ketentuan Lisensi
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-muted">
-          Rincian transparan mengenai posisi hukum Kreiya sebagai perantara
-          marketplace, biaya Hybrid Margin-First, standar Proof of Process, dan
-          template lisensi mengacu UU Hak Cipta No. 28 Tahun 2014.
+          Ringkasan biaya transaksi, perlindungan dana escrow, aturan karya
+          buatan tangan, dan cakupan lisensi hak cipta di Kreiya.
         </p>
 
-        {/* Disclaimer Draf Awal */}
-        <SurfaceCard className="mt-6 border-soga/40 p-4 text-xs text-ink-muted">
-          <strong className="text-ink">Catatan Draf MVP:</strong> Dokumen ini
-          merupakan draf awal produk untuk pengujian platform dan bukan nasihat
-          hukum/perpajakan resmi. Seluruh klausul wajib ditinjau konsultan hukum
-          dan pajak sebelum transaksi komersial uang sungguhan dibuka.
-        </SurfaceCard>
-
-        {/* 1. Skema Biaya Hybrid Margin-First */}
+        {/* 1. Skema Biaya Transparan */}
         <section className="mt-8">
           <h2 className="m-0 font-serif text-xl font-bold text-ink">
-            1. Skema Biaya Transparan (Hybrid Margin-First)
+            1. Rincian Biaya Transparan
           </h2>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
             <SurfaceCard className="p-5">
@@ -102,9 +93,9 @@ export default function KetentuanPage() {
                 5%
               </p>
               <p className="m-0 text-xs leading-relaxed text-ink-muted">
-                <strong>Creator Platform Fee</strong> dipotong otomatis saat
-                pencairan milestone/final. Kreator menerima 95% bersih dari
-                nilai komisi + lisensi.
+                Biaya platform dipotong otomatis saat dana milestone cair.
+                Kreator menerima <strong>95% bersih</strong> dari nilai komisi
+                dan lisensi.
               </p>
             </SurfaceCard>
 
@@ -117,58 +108,51 @@ export default function KetentuanPage() {
                 </span>
               </p>
               <p className="m-0 text-xs leading-relaxed text-ink-muted">
-                <strong>Buyer Service Fee</strong> untuk proteksi milestone
-                escrow, verifikasi human-made, dan penerbitan kontrak lisensi
-                digital SHA-256.
+                Biaya layanan pembeli untuk perlindungan escrow bertahap,
+                verifikasi karya buatan tangan, dan sertifikat lisensi PDF.
               </p>
             </SurfaceCard>
 
             <SurfaceCard className="p-5">
-              <StatusSeal tone="verified" label="MIDTRANS PASS-THROUGH" />
+              <StatusSeal tone="verified" label="KANAL PEMBAYARAN" />
               <p className="mt-3 mb-1 font-mono text-2xl font-bold text-ink">
                 Sesuai Metode
               </p>
               <p className="m-0 text-xs leading-relaxed text-ink-muted">
-                Biaya transaksi Midtrans (QRIS, Virtual Account, e-wallet)
-                ditampilkan terpisah saat checkout (
-                <code className="font-mono">PG_MDR_PASSTHROUGH</code>).
+                Biaya transaksi QRIS, Virtual Account, atau e-wallet ditampilkan
+                jujur dan terpisah sebelum kamu membayar.
               </p>
             </SurfaceCard>
           </div>
         </section>
 
-        {/* 2. Posisi Hukum Agent / Intermediary */}
+        {/* 2. Perlindungan Escrow & Karya Asli */}
         <section className="mt-9">
           <h2 className="m-0 font-serif text-xl font-bold text-ink">
-            2. Posisi Hukum Perantara (Agent / Intermediary) &amp; Proof of
-            Process
+            2. Perlindungan Escrow &amp; Karya Buatan Tangan
           </h2>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <SurfaceCard className="p-5 text-sm">
               <h3 className="m-0 font-serif text-base font-bold text-ink">
-                Pemisahan Dana Titipan vs Pendapatan Platform
+                Dana Ditahan Aman Sampai Tahapan Disetujui
               </h3>
               <p className="mt-2 mb-0 text-xs leading-relaxed text-ink-muted">
-                Transaksi jasa komisi berlangsung langsung antara Kreator dan
-                Pembeli. Kreiya bertindak sebagai perantara platform dan
-                pengelola escrow, sehingga dana hak kreator dicatat sebagai akun
-                titipan (<code className="font-mono">ESCROW_HOLD</code>,{" "}
-                <code className="font-mono">CREATOR_RELEASE</code>) terpisah
-                dari pendapatan fee platform di{" "}
-                <code className="font-mono">ledger_entries</code>.
+                Transaksi berlangsung antara Kreator dan Pembeli dengan Kreiya
+                sebagai pengelola escrow. Dana hak kreator selalu dipisahkan
+                dari biaya layanan platform dan cair bertahap mengikuti
+                persetujuan milestone.
               </p>
             </SurfaceCard>
 
             <SurfaceCard className="p-5 text-sm">
               <h3 className="m-0 font-serif text-base font-bold text-ink">
-                Standar 100% Human-Made &amp; Privasi UU PDP
+                100% Human-Made &amp; Privasi Bukti Proses
               </h3>
               <p className="mt-2 mb-0 text-xs leading-relaxed text-ink-muted">
                 Generative AI dilarang untuk menghasilkan karya komisi di
                 Kreiya. File bukti proses (sketsa, timelapse, atau struktur
-                layer) disimpan di bucket privat terenkripsi dan{" "}
-                <strong>dihapus otomatis maksimal 30 hari</strong> sesuai UU
-                PDP No. 27 Tahun 2022.
+                layer) disimpan secara privat dan{" "}
+                <strong>otomatis dihapus maksimal 30 hari</strong>.
               </p>
             </SurfaceCard>
           </div>

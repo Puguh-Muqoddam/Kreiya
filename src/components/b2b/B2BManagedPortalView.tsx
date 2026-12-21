@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
 import { LiquidGlassPanel } from "@/components/glass/LiquidGlassPanel";
 import { Button } from "@/components/ui/Button";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
@@ -379,10 +378,8 @@ export function B2BManagedPortalView() {
               <p className="m-0">{feedback.text}</p>
               {feedback.ticketNumber ? (
                 <p className="mt-1 mb-0 font-mono text-[11px] text-ink">
-                  Nomor pengajuan B2B: {feedback.ticketNumber} · Pantau di{" "}
-                  <Link href="/curator" className="text-tarum underline">
-                    Panel Kurator
-                  </Link>
+                  Nomor pengajuan B2B: {feedback.ticketNumber} · Tim Kreiya akan
+                  menghubungimu maksimal 1x24 jam kerja.
                 </p>
               ) : null}
             </div>
@@ -416,11 +413,11 @@ export function B2BManagedPortalView() {
           className="rounded-card p-5 sm:p-6"
         >
           <h2 className="m-0 font-serif text-lg font-bold text-ink">
-            Estimasi kontrak &amp; margin kelola 12%
+            Estimasi biaya proyek
           </h2>
           <p className="mt-1 mb-4 text-xs text-ink-muted">
-            Perhitungan otomatis memisahkan anggaran kreator (escrow titipan)
-            dari biaya manajemen proyek Kreiya (`B2B_MARGIN`).
+            Rincian anggaran karya kreator dan biaya pengelolaan proyek 12%
+            ditampilkan terpisah agar mudah ditinjau tim keuanganmu.
           </p>
 
           <dl className="m-0 flex flex-col gap-2.5 text-xs">
@@ -444,7 +441,7 @@ export function B2BManagedPortalView() {
             </div>
             <div className="flex justify-between gap-2 border-t border-hairline pt-2.5">
               <dt className="font-semibold text-ink">
-                Dana Hak Kreator (Pass-Through Escrow)
+                Anggaran Karya &amp; Lisensi (Escrow)
               </dt>
               <dd className="m-0 font-mono font-bold text-tarum">
                 {formatIdr(estimate.creatorEscrowPoolIdr)}
@@ -452,7 +449,7 @@ export function B2BManagedPortalView() {
             </div>
             <div className="flex justify-between gap-2">
               <dt className="font-semibold text-ink">
-                Margin Kelola B2B Kreiya (12% · B2B_MARGIN)
+                Biaya Pengelolaan Proyek (12%)
               </dt>
               <dd className="m-0 font-mono font-bold text-soga">
                 +{formatIdr(estimate.b2bManagedMarginIdr)}
@@ -467,10 +464,9 @@ export function B2BManagedPortalView() {
           </dl>
 
           <p className="mt-4 mb-0 rounded-control border border-hairline bg-canvas p-3 text-[11px] leading-relaxed text-ink-muted">
-            Nilai final disesuaikan saat kurator menyepakati kompleksitas brief
-            bersama kreator terpilih. Biaya kanal pembayaran Midtrans (MDR)
-            dicatat terpisah sebagai{" "}
-            <code className="font-mono text-ink">PG_MDR_PASSTHROUGH</code>.
+            Nilai akhir disesuaikan setelah tim kurator menyepakati detail brief
+            bersama kreator. Biaya metode pembayaran ditampilkan terpisah saat
+            invoice terbit.
           </p>
         </LiquidGlassPanel>
 
@@ -485,9 +481,9 @@ export function B2BManagedPortalView() {
               pemeriksaan kurator Kreiya.
             </li>
             <li className="rounded-control border border-hairline bg-canvas px-3 py-2">
-              <strong className="text-ink">Kontrak HKI &amp; SHA-256:</strong>{" "}
-              Setiap aset final terbit bersama sertifikat lisensi PDF UU HC No.
-              28/2014 dan sidik jari SHA-256.
+              <strong className="text-ink">Sertifikat lisensi resmi:</strong>{" "}
+              Setiap aset final dilengkapi sertifikat lisensi PDF sesuai UU Hak
+              Cipta No. 28/2014 dan kode verifikasi keaslian.
             </li>
             <li className="rounded-control border border-hairline bg-canvas px-3 py-2">
               <strong className="text-ink">Pembayaran bertahap aman:</strong>{" "}

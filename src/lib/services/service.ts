@@ -227,7 +227,7 @@ export async function getPublicCreatorProfile(
           fullName: user.fullName,
           bio:
             user.artistProfile.bio ??
-            "Kreator independen di Kreiya — 100% karya tangan manusia.",
+            "Kreator independen di Kreiya, 100% karya tangan manusia.",
           culturalSpecialty:
             user.artistProfile.culturalSpecialty ?? "Ilustrasi & Kriya Digital",
           verified:

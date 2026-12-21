@@ -16,9 +16,9 @@ export default async function OrderInvoicePage({
   return (
     <WireframeShell
       activeRoute="orders"
-      badge={`MINGGU 6 · /orders/${invoice.invoiceNumber}/invoice`}
-      title={`Invoice Pembayaran ${invoice.invoiceNumber}`}
-      subtitle="Checkout Midtrans Snap (QRIS, Virtual Account, e-wallet) dengan pemisahan akun titipan escrow dan omzet fee platform sesuai ADR-001."
+      badge={invoice.invoiceNumber}
+      title={`Invoice ${invoice.invoiceNumber}`}
+      subtitle="Pilih metode pembayaran yang paling nyaman. Dana ditahan aman di escrow sampai tahapan karya kamu setujui."
     >
       <InvoiceCheckoutView initialInvoice={invoice} />
     </WireframeShell>

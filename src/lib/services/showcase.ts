@@ -93,7 +93,7 @@ export async function submitKreatorProInterest(input: ProInterestInput) {
     recipientName: `@${input.creatorHandle}`,
     invoiceNumber: requestId,
     event: "NEW_ORDER_MESSAGE",
-    summary: `Permintaan aktivasi Kreator Pro (${plan.billingLabel}) untuk @${input.creatorHandle} tercatat (${requestId}). Paket Pro akan dibuka bersamaan dengan aktivasi Midtrans produksi.`,
+    summary: `Permintaan aktivasi Kreator Pro (${plan.billingLabel}) untuk @${input.creatorHandle} tercatat (${requestId}). Kami akan mengirim kabar melalui email saat gelombang aktivasi dibuka.`,
     actionUrl: "/pro",
   });
 

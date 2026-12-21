@@ -14,20 +14,63 @@ import {
 } from "@/lib/services/pricing";
 import type { PaymentMethodEstimate } from "@/lib/validators/order";
 
-interface SimulatedLedgerRow {
+interface PaymentAllocationRow {
   id: string;
-  accountType: string;
-  direction: string;
+  label: string;
+  categoryLabel: string;
   amount: number;
-  idempotencyKey: string;
-  pgTransactionId: string | null;
-  taxCategory: "PASS_THROUGH" | "PLATFORM_REVENUE";
-  description: string;
   createdAtLabel: string;
 }
 
+const ACCOUNT_LABELS: Record<string, { label: string; category: string }> = {
+  ESCROW_HOLD: {
+    label: "Dana Ditahan di Escrow",
+    category: "Untuk Kreator (Bertahap)",
+  },
+  BUYER_SERVICE_FEE: {
+    label: "Biaya Layanan Pembeli",
+    category: "Biaya Platform",
+  },
+  PG_MDR_PASSTHROUGH: {
+    label: "Biaya Kanal Pembayaran",
+    category: "Penyedia Pembayaran",
+  },
+  CREATOR_RELEASE: {
+    label: "Pencairan ke Kreator",
+    category: "Milestone Disetujui",
+  },
+  CREATOR_PLATFORM_FEE: {
+    label: "Biaya Platform Kreator",
+    category: "Biaya Platform",
+  },
+  REFUND: {
+    label: "Pengembalian Dana",
+    category: "Refund Pembeli",
+  },
+};
+
 function formatIdr(amount: number): string {
   return `Rp${Math.round(amount).toLocaleString("id-ID")}`;
+}
+
+function mapLedgerRowToCustomer(entry: {
+  id?: string;
+  accountType: string;
+  amount: number;
+  idempotencyKey: string;
+  createdAtLabel?: string;
+}): PaymentAllocationRow {
+  const meta = ACCOUNT_LABELS[entry.accountType] ?? {
+    label: "Catatan Pembayaran",
+    category: "Transaksi",
+  };
+  return {
+    id: entry.id ?? entry.idempotencyKey,
+    label: meta.label,
+    categoryLabel: meta.category,
+    amount: entry.amount,
+    createdAtLabel: entry.createdAtLabel ?? "Tercatat",
+  };
 }
 
 export function InvoiceCheckoutView({
@@ -39,18 +82,13 @@ export function InvoiceCheckoutView({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodEstimate>(
     initialInvoice.paymentMethod
   );
-  const [ledgerRows, setLedgerRows] = useState<SimulatedLedgerRow[]>(
-    initialInvoice.ledgerEntries
+  const [allocations, setAllocations] = useState<PaymentAllocationRow[]>(
+    initialInvoice.ledgerEntries.map(mapLedgerRowToCustomer)
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notice, setNotice] = useState<{
     tone: "info" | "success" | "error";
     text: string;
-  } | null>(null);
-  const [webhookMeta, setWebhookMeta] = useState<{
-    transactionId: string;
-    signaturePreview: string;
-    retryCount: number;
   } | null>(null);
 
   const livePricing = useMemo(
@@ -93,7 +131,7 @@ export function InvoiceCheckoutView({
       if (!res.ok || !data.ok) {
         setNotice({
           tone: "error",
-          text: data.error || "Gagal memproses sesi checkout Midtrans.",
+          text: data.error || "Gagal memulai pembayaran. Silakan coba lagi.",
         });
         return;
       }
@@ -103,104 +141,70 @@ export function InvoiceCheckoutView({
         return;
       }
 
-      // Mode simulasi lokal (tanpa kredensial Supabase / Midtrans)
       if (data.mode === "local_simulation" && Array.isArray(data.plannedLedger)) {
-        const txId: string =
-          data.simulatedWebhook?.transaction_id ?? "sim-midtrans-tx";
-        const sig: string = data.simulatedWebhook?.signature_key ?? "";
-        const existingKeys = new Set(ledgerRows.map((r) => r.idempotencyKey));
-        const nowLabel = new Date().toLocaleTimeString("id-ID");
-
-        const incoming: SimulatedLedgerRow[] = data.plannedLedger
+        const nowLabel = new Date().toLocaleTimeString("id-ID", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        const existingIds = new Set(allocations.map((r) => r.id));
+        const incoming = data.plannedLedger
           .filter(
             (entry: { idempotencyKey: string }) =>
-              !existingKeys.has(entry.idempotencyKey)
+              !existingIds.has(entry.idempotencyKey)
           )
           .map(
-            (
-              entry: {
-                accountType: string;
-                direction: string;
-                amount: number;
-                idempotencyKey: string;
-                taxCategory: "PASS_THROUGH" | "PLATFORM_REVENUE";
-                description: string;
-              },
-              idx: number
-            ) => ({
-              id: `sim-row-${idx}-${txId}`,
-              accountType: entry.accountType,
-              direction: entry.direction,
-              amount: entry.amount,
-              idempotencyKey: entry.idempotencyKey,
-              pgTransactionId: txId,
-              taxCategory: entry.taxCategory,
-              description: entry.description,
-              createdAtLabel: nowLabel,
-            })
+            (entry: {
+              accountType: string;
+              amount: number;
+              idempotencyKey: string;
+            }) =>
+              mapLedgerRowToCustomer({
+                accountType: entry.accountType,
+                amount: entry.amount,
+                idempotencyKey: entry.idempotencyKey,
+                createdAtLabel: nowLabel,
+              })
           );
 
         if (incoming.length > 0) {
-          setLedgerRows((prev) => [...prev, ...incoming]);
+          setAllocations((prev) => [...prev, ...incoming]);
         }
         setStatus("FUNDED");
-        setWebhookMeta({
-          transactionId: txId,
-          signaturePreview: `${sig.slice(0, 24)}...${sig.slice(-12)}`,
-          retryCount: 0,
-        });
         setNotice({
           tone: "success",
-          text: `Simulasi Midtrans Sandbox (${PAYMENT_MDR_META[paymentMethod].label}) berhasil. Signature SHA-512 terverifikasi, ${incoming.length} baris append-only ledger dicatat, dan order berpindah ke FUNDED.`,
+          text: `Pembayaran via ${PAYMENT_MDR_META[paymentMethod].label} berhasil dikonfirmasi. Dana kini aman di escrow dan kreator dapat mulai mengerjakan Milestone 1.`,
         });
       }
     } catch {
       setNotice({
         tone: "error",
-        text: "Terjadi gangguan jaringan saat menghubungi endpoint checkout.",
+        text: "Terjadi gangguan jaringan saat memproses pembayaran.",
       });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleDuplicateWebhookTest = () => {
-    if (!webhookMeta) return;
-    const nextRetry = webhookMeta.retryCount + 1;
-    setWebhookMeta({ ...webhookMeta, retryCount: nextRetry });
-    setNotice({
-      tone: "info",
-      text: `Uji Idempotensi #${nextRetry}: Notifikasi duplikat untuk ${initialInvoice.invoiceNumber} (tx: ${webhookMeta.transactionId}) diabaikan karena idempotency_key ESCROW_HOLD sudah tercatat. Total baris ledger tetap ${ledgerRows.length}.`,
-    });
-  };
-
   return (
     <div className="flex flex-col gap-6">
-      {/* Banner Status Mode Lokal vs Live */}
+      {/* Status Invoice */}
       <SurfaceCard className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <StatusSeal
               tone={isFunded ? "verified" : "escrow"}
               label={
-                isFunded
-                  ? `${status} · DANA ESCROW TERKUNCI`
-                  : `${status} · MENUNGGU PEMBAYARAN`
+                isFunded ? "Dana Escrow Terkunci" : "Menunggu Pembayaran"
               }
             />
-            <span className="kreiya-glass-control rounded-glass-bar px-3 py-1 font-mono text-xs font-semibold text-ink-muted">
+            <span className="kreiya-glass-control rounded-control px-3 py-1 font-mono text-xs font-semibold text-ink-muted">
               {initialInvoice.invoiceNumber}
-            </span>
-            <span className="kreiya-glass-control rounded-glass-bar px-3 py-1 text-xs font-semibold text-tarum">
-              {initialInvoice.isMidtransConfigured
-                ? "Midtrans Snap Terhubung"
-                : "Mode Simulasi Midtrans Lokal"}
             </span>
           </div>
 
           <Link
             href={`/orders/${initialInvoice.invoiceNumber}`}
-            className="kreiya-glass-control inline-flex min-h-11 items-center rounded-glass-bar px-4 text-xs font-bold text-ink no-underline hover:bg-subtle/80"
+            className="kreiya-glass-control inline-flex min-h-11 items-center rounded-control px-4 text-xs font-bold text-ink no-underline hover:bg-subtle/80"
           >
             Kembali ke Workspace Order
           </Link>
@@ -208,7 +212,7 @@ export function InvoiceCheckoutView({
       </SurfaceCard>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Kolom Kiri: Rincian Tagihan Hybrid Margin-First & Pilihan Kanal Midtrans */}
+        {/* Kolom Kiri: Rincian Tagihan & Metode Bayar */}
         <LiquidGlassPanel
           as="section"
           variant="panel"
@@ -216,22 +220,21 @@ export function InvoiceCheckoutView({
         >
           <div className="border-b border-hairline pb-4">
             <h2 className="m-0 font-serif text-xl font-bold text-ink">
-              Rincian Tagihan &amp; Checkout Midtrans Snap
+              Rincian Pembayaran
             </h2>
             <p className="mt-1 mb-0 text-xs text-ink-muted">
-              Layanan: <strong className="text-ink">{initialInvoice.serviceTitle}</strong>{" "}
+              <strong className="text-ink">{initialInvoice.serviceTitle}</strong>{" "}
               oleh <span className="font-mono">@{initialInvoice.creatorHandle}</span> ·
               Lisensi {initialInvoice.licenseLabel}
             </p>
           </div>
 
-          {/* Pemilih Metode Pembayaran Midtrans */}
           <fieldset
             disabled={isFunded || isSubmitting}
             className="m-0 mt-5 border-0 p-0"
           >
-            <legend className="mb-2.5 text-xs font-bold tracking-wide text-ink uppercase">
-              Pilih Kanal Pembayaran Midtrans (MDR Pass-Through)
+            <legend className="mb-2.5 text-xs font-bold text-ink">
+              Pilih metode pembayaran
             </legend>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {(
@@ -270,7 +273,6 @@ export function InvoiceCheckoutView({
             </div>
           </fieldset>
 
-          {/* Tabel Rincian Biaya Transparan */}
           <div className="kreiya-glass-well mt-5 rounded-xl p-4">
             <dl className="m-0 flex flex-col gap-2 text-sm">
               <div className="flex justify-between gap-2">
@@ -281,7 +283,7 @@ export function InvoiceCheckoutView({
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-ink-muted">
-                  Lisensi {initialInvoice.licenseLabel} (UU HC No. 28/2014)
+                  Lisensi {initialInvoice.licenseLabel}
                 </dt>
                 <dd className="m-0 font-mono text-ink">
                   +{formatIdr(livePricing.licenseFee)}
@@ -297,14 +299,14 @@ export function InvoiceCheckoutView({
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-ink-muted">
-                  Biaya Payment Gateway Midtrans ({PAYMENT_MDR_META[paymentMethod].label})
+                  Biaya Metode Bayar ({PAYMENT_MDR_META[paymentMethod].label})
                 </dt>
                 <dd className="m-0 font-mono text-ink">
                   +{formatIdr(livePricing.estimatedMdrFee)}
                 </dd>
               </div>
               <div className="mt-2 flex items-baseline justify-between gap-2 border-t border-strong pt-3">
-                <dt className="font-bold text-ink">Total Tagihan (gross_amount)</dt>
+                <dt className="font-bold text-ink">Total Tagihan</dt>
                 <dd className="m-0 font-mono text-lg font-bold text-ink">
                   {formatIdr(livePricing.totalBuyerPayable)}
                 </dd>
@@ -337,96 +339,58 @@ export function InvoiceCheckoutView({
                 onClick={handleCheckout}
               >
                 {isSubmitting
-                  ? "Menyiapkan Transaksi Midtrans..."
-                  : initialInvoice.isMidtransConfigured
-                    ? `Bayar ${formatIdr(livePricing.totalBuyerPayable)} via Midtrans Snap`
-                    : `Simulasikan Bayar Sandbox (${formatIdr(livePricing.totalBuyerPayable)})`}
+                  ? "Memproses Pembayaran..."
+                  : `Bayar ${formatIdr(livePricing.totalBuyerPayable)}`}
               </Button>
             ) : (
-              <>
-                <Button variant="tarum" asChild>
-                  <Link
-                    href={`/orders/${initialInvoice.invoiceNumber}`}
-                    className="no-underline"
-                  >
-                    Lanjut ke Workspace Milestone
-                  </Link>
-                </Button>
-                {webhookMeta ? (
-                  <Button
-                    variant="secondary"
-                    onClick={handleDuplicateWebhookTest}
-                  >
-                    Uji Retry Webhook Duplikat (Idempotensi)
-                  </Button>
-                ) : null}
-              </>
+              <Button variant="tarum" asChild>
+                <Link
+                  href={`/orders/${initialInvoice.invoiceNumber}`}
+                  className="no-underline"
+                >
+                  Lanjut ke Workspace Milestone
+                </Link>
+              </Button>
             )}
           </div>
         </LiquidGlassPanel>
 
-        {/* Kolom Kanan: Append-Only Ledger & Verifikasi Webhook Midtrans */}
+        {/* Kolom Kanan: Ringkasan Perlindungan & Alokasi Dana */}
         <div className="flex flex-col gap-5 lg:col-span-5">
           <SurfaceCard className="p-5">
             <h2 className="m-0 font-serif text-lg font-bold text-ink">
-              Catatan Append-Only Ledger
+              Status Alokasi Dana
             </h2>
             <p className="mt-1 mb-4 text-xs text-ink-muted">
-              Memisahkan dana titipan kreator (Non-Omzet) dari pendapatan fee
-              Kreiya (Omzet Pajak PP 55/2022) sesuai ADR-001.
+              Dana komisi ditahan di escrow dan hanya dicairkan ke kreator
+              sesuai persetujuan milestone.
             </p>
 
-            {ledgerRows.length === 0 ? (
-              <div className="kreiya-glass-well rounded-xl p-4 text-xs text-ink-muted">
-                Belum ada catatan ledger untuk invoice ini. Selesaikan
-                pembayaran untuk mencatat{" "}
-                <code className="font-mono font-semibold text-ink">
-                  ESCROW_HOLD
-                </code>
-                ,{" "}
-                <code className="font-mono font-semibold text-ink">
-                  BUYER_SERVICE_FEE
-                </code>
-                , dan{" "}
-                <code className="font-mono font-semibold text-ink">
-                  PG_MDR_PASSTHROUGH
-                </code>
-                .
+            {allocations.length === 0 ? (
+              <div className="kreiya-glass-well rounded-xl p-4 text-xs leading-relaxed text-ink-muted">
+                Setelah pembayaran berhasil, dana komisi sebesar{" "}
+                <strong className="font-mono text-ink">
+                  {formatIdr(livePricing.subtotalCommission)}
+                </strong>{" "}
+                akan otomatis tersimpan di rekening escrow Kreiya.
               </div>
             ) : (
               <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-                {ledgerRows.map((row) => (
+                {allocations.map((row) => (
                   <li
-                    key={row.idempotencyKey}
+                    key={row.id}
                     className="kreiya-glass-well rounded-xl p-3 text-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono font-bold text-ink">
-                        {row.accountType}
-                      </span>
+                      <span className="font-semibold text-ink">{row.label}</span>
                       <span className="font-mono font-bold text-verified">
-                        +{formatIdr(row.amount)}
+                        {formatIdr(row.amount)}
                       </span>
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                      <span
-                        className={
-                          row.taxCategory === "PLATFORM_REVENUE"
-                            ? "font-semibold text-soga"
-                            : "font-semibold text-tarum"
-                        }
-                      >
-                        {row.taxCategory === "PLATFORM_REVENUE"
-                          ? "Omzet Platform (Pajak)"
-                          : "Titipan / Pass-Through"}
-                      </span>
-                      <span className="font-mono text-ink-muted">
-                        {row.direction}
-                      </span>
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
+                      <span>{row.categoryLabel}</span>
+                      <span className="font-mono">{row.createdAtLabel}</span>
                     </div>
-                    <p className="mt-1.5 mb-0 break-all font-mono text-[10px] text-ink-muted">
-                      key: {row.idempotencyKey}
-                    </p>
                   </li>
                 ))}
               </ul>
@@ -435,47 +399,28 @@ export function InvoiceCheckoutView({
 
           <SurfaceCard className="p-5">
             <h2 className="m-0 font-serif text-base font-bold text-ink">
-              Keamanan Webhook Midtrans
+              Jaminan Transaksi Kreiya
             </h2>
-            <dl className="m-0 mt-3 flex flex-col gap-2 text-xs">
-              <div>
-                <dt className="font-semibold text-ink-muted">Endpoint Webhook</dt>
-                <dd className="m-0 font-mono text-ink">
-                  POST /api/webhooks/midtrans
-                </dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-ink-muted">Verifikasi Signature</dt>
-                <dd className="m-0 font-mono text-ink">
-                  SHA-512 (timingSafeEqual)
-                </dd>
-              </div>
-              {webhookMeta ? (
-                <div>
-                  <dt className="font-semibold text-ink-muted">
-                    Signature Simulasi Terakhir
-                  </dt>
-                  <dd className="m-0 break-all font-mono text-[11px] text-verified">
-                    {webhookMeta.signaturePreview}
-                  </dd>
-                </div>
-              ) : null}
-              <div>
-                <dt className="font-semibold text-ink-muted">
-                  Alokasi Pencairan Kreator (Minggu 7)
-                </dt>
-                <dd className="m-0 text-ink-muted">
-                  Hak bersih kreator{" "}
-                  <strong className="font-mono text-ink">
-                    {formatIdr(livePricing.creatorNetPayout)}
-                  </strong>{" "}
-                  (setelah potongan 5%{" "}
-                  <code className="font-mono">CREATOR_PLATFORM_FEE</code>{" "}
-                  {formatIdr(livePricing.creatorPlatformFee)} saat milestone
-                  disetujui).
-                </dd>
-              </div>
-            </dl>
+            <ul className="m-0 mt-3 flex list-none flex-col gap-2.5 p-0 text-xs leading-relaxed text-ink-muted">
+              <li className="rounded-control border border-hairline bg-canvas px-3 py-2">
+                <strong className="text-ink">Pencairan bertahap:</strong> 30%
+                saat Sketsa disetujui, 30% saat Lineart &amp; Warna, dan 40%
+                saat karya final diterima.
+              </li>
+              <li className="rounded-control border border-hairline bg-canvas px-3 py-2">
+                <strong className="text-ink">Hak kreator jelas:</strong> Kreator
+                menerima bersih{" "}
+                <strong className="font-mono text-ink">
+                  {formatIdr(livePricing.creatorNetPayout)}
+                </strong>{" "}
+                (95% dari nilai komisi dan lisensi).
+              </li>
+              <li className="rounded-control border border-hairline bg-canvas px-3 py-2">
+                <strong className="text-ink">Sertifikat lisensi resmi:</strong>{" "}
+                PDF lisensi sesuai UU Hak Cipta No. 28/2014 tersedia otomatis
+                setelah pesanan selesai.
+              </li>
+            </ul>
           </SurfaceCard>
         </div>
       </div>

@@ -23,7 +23,7 @@ export default function LoginPage() {
 
     if (!supabase) {
       setErrorMessage(
-        "Kredensial Supabase belum diisi di .env.local. Lengkapi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY terlebih dahulu."
+        "Login dengan akun eksternal belum aktif di pratinjau ini. Kamu tetap dapat mencoba halaman Onboarding secara langsung."
       );
       return;
     }
@@ -43,7 +43,7 @@ export default function LoginPage() {
         setLoadingProvider(null);
       }
     } catch {
-      setErrorMessage("Terjadi kendala jaringan saat menghubungi Supabase Auth.");
+      setErrorMessage("Terjadi kendala jaringan saat memproses login.");
       setLoadingProvider(null);
     }
   };
@@ -98,18 +98,17 @@ export default function LoginPage() {
                 className="kreiya-glass-well mt-5 rounded-2xl p-3.5 text-xs text-ink-muted"
               >
                 <strong className="block font-bold text-ink">
-                  Mode Pratinjau Lokal (Supabase Belum Terhubung)
+                  Akses Login Segera Dibuka
                 </strong>
-                Tambahkan kunci Supabase di{" "}
-                <code className="font-mono">.env.local</code> untuk mengaktifkan
-                login OAuth nyata, atau tinjau halaman{" "}
+                Login Google dan Discord aktif saat peluncuran penuh. Sambil
+                menunggu, kamu bisa langsung melihat halaman{" "}
                 <Link
                   href="/onboarding"
                   className="font-bold text-soga underline"
                 >
-                  Onboarding Pilih Role
-                </Link>{" "}
-                secara langsung.
+                  Lengkapi Profil
+                </Link>
+                .
               </div>
             ) : null}
 
