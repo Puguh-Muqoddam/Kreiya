@@ -5,12 +5,12 @@ import Link from "next/link";
 import { GlassBar } from "@/components/glass/GlassBar";
 import { DataStateView } from "@/components/ui/DataStateView";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
-import {
-  EXPLORE_CATEGORIES,
-  type ExploreLicenseFilter,
-  type ExploreServiceItem,
-  type ExploreSlotFilter,
-  type ExploreSort,
+import { EXPLORE_CATEGORIES } from "@/lib/services/explore-categories";
+import type {
+  ExploreLicenseFilter,
+  ExploreServiceItem,
+  ExploreSlotFilter,
+  ExploreSort,
 } from "@/lib/services/explore";
 
 const PAGE_SIZE = 6;

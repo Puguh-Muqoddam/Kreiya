@@ -27,6 +27,7 @@ Dokumen ini adalah urutan kerja praktis untuk menghidupkan seluruh layanan produ
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `DATABASE_URL` (Connection Pooling / Transaction Pooler dengan `?pgbouncer=true`)
    - `DIRECT_URL` (Direct Connection untuk migrasi Prisma)
+   - Koneksi ke server jauh otomatis terenkripsi. Untuk ikut memverifikasi sertifikat Supabase, unduh CA-nya lalu tambahkan `sslmode=verify-full&sslrootcert=<path>` pada URL.
 4. Jalankan migrasi dan data awal (termasuk tabel `b2b_inquiries`, `challenge_submissions`, `pro_waitlist_entries`, dan `ledger_entries`):
    ```powershell
    npm run db:migrate

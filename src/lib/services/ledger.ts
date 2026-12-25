@@ -9,31 +9,15 @@ import {
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import {
+  classifyLedgerAccount,
+  PLATFORM_REVENUE_ACCOUNTS,
+} from "@/lib/services/ledger-accounts";
+import {
   calculateHybridPricing,
   LICENSE_META,
 } from "@/lib/services/pricing";
 import type { LicenseTier, PaymentMethodEstimate } from "@/lib/validators/order";
 import type { MidtransWebhookPayload } from "@/lib/validators/payment";
-
-/**
- * Klasifikasi ketat akun ledger sesuai ADR-001 (Agent / Intermediary Model):
- * - Pass-Through: dana titipan/kewajiban pihak ketiga (BUKAN omzet pajak Kreiya)
- * - Platform Revenue: pendapatan bersih platform (OMZET pajak Kreiya, dasar PPh Final 0,5% PP 55/2022)
- */
-export const PASS_THROUGH_ACCOUNTS = new Set<LedgerAccountType>([
-  LedgerAccountType.ESCROW_HOLD,
-  LedgerAccountType.CREATOR_RELEASE,
-  LedgerAccountType.REFUND,
-  LedgerAccountType.PG_MDR_PASSTHROUGH,
-  LedgerAccountType.PAYOUT,
-]);
-
-export const PLATFORM_REVENUE_ACCOUNTS = new Set<LedgerAccountType>([
-  LedgerAccountType.CREATOR_PLATFORM_FEE,
-  LedgerAccountType.BUYER_SERVICE_FEE,
-  LedgerAccountType.PRO_SUBSCRIPTION,
-  LedgerAccountType.B2B_MARGIN,
-]);
 
 export interface PlannedLedgerEntry {
   accountType: LedgerAccountType;
@@ -107,14 +91,6 @@ export type WebhookProcessResult =
       code: "ORDER_NOT_FOUND";
       message: string;
     };
-
-export function classifyLedgerAccount(
-  accountType: LedgerAccountType
-): "PASS_THROUGH" | "PLATFORM_REVENUE" {
-  return PLATFORM_REVENUE_ACCOUNTS.has(accountType)
-    ? "PLATFORM_REVENUE"
-    : "PASS_THROUGH";
-}
 
 /**
  * Menyusun baris append-only ledger saat pembayaran Midtrans berhasil (settlement/capture).

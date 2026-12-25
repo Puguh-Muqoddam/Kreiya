@@ -8,13 +8,13 @@ import { OrderIssuePanel } from "@/components/order/OrderIssuePanel";
 import { Button } from "@/components/ui/Button";
 import { StatusSeal } from "@/components/ui/StatusSeal";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
-import {
-  computeWorkspaceLedgerSummary,
-  type OrderWorkspaceDTO,
-  type WorkspaceHistoryDTO,
-  type WorkspaceLedgerRowDTO,
-  type WorkspaceMessageDTO,
-  type WorkspaceMilestoneDTO,
+import { computeWorkspaceLedgerSummary } from "@/lib/services/ledger-accounts";
+import type {
+  OrderWorkspaceDTO,
+  WorkspaceHistoryDTO,
+  WorkspaceLedgerRowDTO,
+  WorkspaceMessageDTO,
+  WorkspaceMilestoneDTO,
 } from "@/lib/services/milestone";
 
 import { sha256Hex, shrinkImageForUpload } from "@/lib/storage/client-upload";

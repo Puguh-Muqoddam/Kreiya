@@ -7,7 +7,7 @@ import { prisma } from "@/lib/db/prisma";
 import {
   classifyLedgerAccount,
   PLATFORM_REVENUE_ACCOUNTS,
-} from "@/lib/services/ledger";
+} from "@/lib/services/ledger-accounts";
 
 export const PPH_FINAL_UMKM_RATE = 0.005; // 0,5% (PP No. 55 Tahun 2022)
 export const PKP_ANNUAL_THRESHOLD_IDR = 4_800_000_000; // Rp4,8 Miliar per tahun

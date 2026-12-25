@@ -1,6 +1,8 @@
-import { PrismaClient, SlotStatus, UserRole, VerificationStatus } from "@prisma/client";
+import "../prisma.config";
+import { SlotStatus, UserRole, VerificationStatus } from "@prisma/client";
+import { createPrismaClient } from "../src/lib/db/client";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 const CATEGORIES = [
   {

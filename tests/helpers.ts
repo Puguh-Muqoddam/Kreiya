@@ -10,7 +10,7 @@ import { PrismaPGlite } from "pglite-prisma-adapter";
 export async function setupTestDb(): Promise<PrismaClient> {
   const ddl = execFileSync(
     "npx",
-    ["--no-install", "prisma", "migrate", "diff", "--from-empty", "--to-schema-datamodel", "prisma/schema.prisma", "--script"],
+    ["--no-install", "prisma", "migrate", "diff", "--from-empty", "--to-schema", "prisma/schema.prisma", "--script"],
     { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }
   );
   const pg = new PGlite();
