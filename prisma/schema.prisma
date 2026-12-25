@@ -72,6 +72,21 @@ enum LedgerDirection {
   DEBIT
 }
 
+enum PaymentAttemptStatus {
+  PENDING
+  SETTLED
+  FAILED
+  NEEDS_REFUND
+}
+
+enum CreatorPayoutStatus {
+  REQUESTED
+  QUEUED
+  UNCONFIRMED
+  COMPLETED
+  FAILED
+}
+
 enum ReportReason {
   SUSPECTED_AI_GENERATION
   COPYRIGHT_INFRINGEMENT
@@ -135,6 +150,7 @@ model User {
   buyerOrders         Order[]              @relation("BuyerOrders")
   statusChanges       OrderStatusHistory[] @relation("StatusChangedBy")
   ledgerEntries       LedgerEntry[]
+  creatorPayouts      CreatorPayout[]
   sentMessages        Message[]            @relation("SentMessages")
   filedReports        Report[]             @relation("FiledReports")
   resolvedReports     Report[]             @relation("ResolvedReports")
@@ -225,6 +241,7 @@ model Order {
   statusHistory      OrderStatusHistory[]
   milestones         Milestone[]
   ledgerEntries      LedgerEntry[]
+  paymentAttempts    PaymentAttempt[]
   license            License?
   messages           Message[]
   reports            Report[]
@@ -290,6 +307,53 @@ model LedgerEntry {
   @@index([userId, accountType])
   @@index([accountType, createdAt])
   @@map("ledger_entries")
+}
+
+// Satu baris per sesi Midtrans Snap. Nominal dikunci saat sesi dibuat sehingga webhook
+// selalu dicocokkan dengan sesi yang benar-benar dibayar, bukan metode terakhir yang dipilih.
+model PaymentAttempt {
+  id                 String               @id @default(uuid())
+  orderId            String               @map("order_id")
+  order              Order                @relation(fields: [orderId], references: [id])
+  midtransOrderId    String               @unique @map("midtrans_order_id")
+  paymentMethod      String               @map("payment_method")
+  subtotalCommission Decimal              @db.Decimal(12, 2) @map("subtotal_commission")
+  buyerServiceFee    Decimal              @db.Decimal(12, 2) @map("buyer_service_fee")
+  paymentGatewayFee  Decimal              @db.Decimal(12, 2) @map("payment_gateway_fee")
+  grossAmount        Decimal              @db.Decimal(12, 2) @map("gross_amount")
+  status             PaymentAttemptStatus @default(PENDING)
+  snapToken          String?              @map("snap_token")
+  redirectUrl        String?              @map("redirect_url")
+  pgTransactionId    String?              @map("pg_transaction_id")
+  note               String?
+  createdAt          DateTime             @default(now()) @map("created_at")
+  updatedAt          DateTime             @updatedAt @map("updated_at")
+
+  @@index([orderId, status])
+  @@index([status, createdAt])
+  @@map("payment_attempts")
+}
+
+// Status pencairan Midtrans Iris. Pergerakan uangnya tetap tercatat di ledger_entries:
+// PAYOUT DEBIT saat diajukan, PAYOUT CREDIT (pembalikan) bila gagal.
+model CreatorPayout {
+  id                   String              @id @default(uuid())
+  userId               String              @map("user_id")
+  user                 User                @relation(fields: [userId], references: [id])
+  amount               Decimal             @db.Decimal(12, 2)
+  idempotencyKey       String              @unique @map("idempotency_key")
+  referenceNo          String?             @unique @map("reference_no")
+  beneficiaryBank      String              @map("beneficiary_bank")
+  beneficiaryLastFour  String              @map("beneficiary_last_four")
+  status               CreatorPayoutStatus @default(REQUESTED)
+  failureReason        String?             @map("failure_reason")
+  requestedById        String              @map("requested_by_id")
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@map("creator_payouts")
 }
 
 model License {

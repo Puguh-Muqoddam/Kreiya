@@ -98,7 +98,8 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(result, { status: 200 });
-  } catch {
+  } catch (error) {
+    console.error("Webhook Midtrans gagal diproses", error);
     return NextResponse.json(
       {
         ok: false,

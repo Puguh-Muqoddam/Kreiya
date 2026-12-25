@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { LicenseType, OrderStatus, Prisma, SlotStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { calculateHybridPricing } from "@/lib/services/pricing";
-import { getPublicCreatorProfile } from "@/lib/services/service";
+import { getDemoCreatorProfile } from "@/lib/services/service";
 import type { CreateBriefInput, OrderEvent } from "@/lib/validators/order";
 
 export interface BriefServiceSummary {
@@ -350,40 +350,35 @@ export async function createCommissionBriefOrder(params: {
 
 export async function getServiceForBrief(
   serviceId: string
-): Promise<BriefServiceSummary> {
+): Promise<BriefServiceSummary | null> {
   if (process.env.DATABASE_URL) {
-    try {
-      const svc = await prisma.service.findUnique({
-        where: { id: serviceId },
-        include: { artist: { include: { user: true } } },
-      });
-      if (svc) {
-        const mult =
-          (svc.commercialMultipliers as Record<string, number> | null) ?? {};
-        return {
-          id: svc.id,
-          title: svc.title,
-          creatorHandle: svc.artist.user.username,
-          creatorName: svc.artist.user.fullName,
-          creatorVerified:
-            svc.artist.verificationStatus === "KREIYA_VERIFIED",
-          basePrice: Number(svc.basePrice),
-          commercialExtra: Number(mult.commercial ?? 250_000),
-          exclusiveExtra: Number(mult.exclusive ?? 1_200_000),
-          slotStatus: svc.slotStatus,
-          maxSlots: svc.maxSlots,
-          activeSlots: svc.activeSlots,
-          deliveryDaysEstimate: svc.deliveryDaysEstimate,
-          maxRevisions: svc.maxRevisions,
-          isLiveDb: true,
-        };
-      }
-    } catch {
-      // Fallback ke data contoh lokal saat DB belum dimigrasi
+    const svc = await prisma.service.findUnique({
+      where: { id: serviceId },
+      include: { artist: { include: { user: true } } },
+    });
+    if (svc) {
+      const mult = (svc.commercialMultipliers as Record<string, number> | null) ?? {};
+      return {
+        id: svc.id,
+        title: svc.title,
+        creatorHandle: svc.artist.user.username,
+        creatorName: svc.artist.user.fullName,
+        creatorVerified: svc.artist.verificationStatus === "KREIYA_VERIFIED",
+        basePrice: Number(svc.basePrice),
+        commercialExtra: Number(mult.commercial ?? 250_000),
+        exclusiveExtra: Number(mult.exclusive ?? 1_200_000),
+        slotStatus: svc.slotStatus,
+        maxSlots: svc.maxSlots,
+        activeSlots: svc.activeSlots,
+        deliveryDaysEstimate: svc.deliveryDaysEstimate,
+        maxRevisions: svc.maxRevisions,
+        isLiveDb: true,
+      };
     }
+    return null;
   }
 
-  const demoProfile = await getPublicCreatorProfile("arasati");
+  const demoProfile = getDemoCreatorProfile("arasati");
   const matched =
     demoProfile.services.find((s) => s.id === serviceId) ??
     demoProfile.services[0];
@@ -409,46 +404,41 @@ export async function getServiceForBrief(
 export async function getStudioIncomingBriefs(
   artistProfileId?: string
 ): Promise<IncomingBriefDTO[]> {
-  if (process.env.DATABASE_URL && artistProfileId) {
-    try {
-      const orders = await prisma.order.findMany({
-        where: { artistId: artistProfileId },
-        include: {
-          buyer: { select: { fullName: true } },
-          service: { select: { title: true } },
-          license: { select: { licenseType: true } },
-        },
-        orderBy: { createdAt: "desc" },
-        take: 25,
-      });
+  if (process.env.DATABASE_URL) {
+    if (!artistProfileId) return [];
+    const orders = await prisma.order.findMany({
+      where: { artistId: artistProfileId },
+      include: {
+        buyer: { select: { fullName: true } },
+        service: { select: { title: true } },
+        license: { select: { licenseType: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 25,
+    });
 
-      return orders.map((o) => {
-        const brief = (o.structuredBrief as Record<string, unknown> | null) ?? {};
-        return {
-          id: o.id,
-          invoiceNumber: o.invoiceNumber,
-          serviceId: o.serviceId,
-          serviceTitle: o.service.title,
-          buyerName: o.buyer.fullName,
-          projectTitle:
-            typeof brief.projectTitle === "string"
-              ? brief.projectTitle
-              : o.service.title,
-          licenseType: o.license?.licenseType ?? "PERSONAL",
-          subtotalAmount: Number(o.subtotalAmount) + Number(o.licenseFeeAmount),
-          buyerServiceFee: Number(o.buyerServiceFee),
-          creatorPlatformFee: Number(o.creatorPlatformFee),
-          status: o.status,
-          createdAtLabel: o.createdAt.toLocaleDateString("id-ID", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          }),
-        };
-      });
-    } catch {
-      // Fallback ke data contoh lokal bila DB belum dimigrasi
-    }
+    return orders.map((o) => {
+      const brief = (o.structuredBrief as Record<string, unknown> | null) ?? {};
+      return {
+        id: o.id,
+        invoiceNumber: o.invoiceNumber,
+        serviceId: o.serviceId,
+        serviceTitle: o.service.title,
+        buyerName: o.buyer.fullName,
+        projectTitle:
+          typeof brief.projectTitle === "string" ? brief.projectTitle : o.service.title,
+        licenseType: o.license?.licenseType ?? "PERSONAL",
+        subtotalAmount: Number(o.subtotalAmount) + Number(o.licenseFeeAmount),
+        buyerServiceFee: Number(o.buyerServiceFee),
+        creatorPlatformFee: Number(o.creatorPlatformFee),
+        status: o.status,
+        createdAtLabel: o.createdAt.toLocaleDateString("id-ID", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }),
+      };
+    });
   }
 
   return getDemoIncomingBriefs();

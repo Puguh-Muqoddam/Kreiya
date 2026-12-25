@@ -133,14 +133,16 @@ export type CreateIrisPayoutResult =
   | {
       ok: false;
       configured: true;
+      /** true hanya bila Iris pasti menolak; false = uang mungkin tetap terkirim. */
+      definitive: boolean;
       error: string;
       payload: IrisPayoutPayload;
     };
 
 /**
  * Mengirim permintaan payout otomatis ke Midtrans Iris dengan header `X-Idempotency-Key`.
- * Bila kredensial Iris belum terpasang di `.env.local`, otomatis mengembalikan
- * instruksi fallback ke transfer manual admin tanpa melempar galat.
+ * Dipanggil di luar transaksi database. Bila kredensial belum terpasang,
+ * mengembalikan `configured: false` tanpa melempar galat.
  */
 export async function createMidtransIrisPayout(
   input: IrisPayoutRequest
@@ -155,7 +157,7 @@ export async function createMidtransIrisPayout(
       fallbackChannel: "MANUAL_ADMIN_TRANSFER",
       payload,
       message:
-        "Kredensial Midtrans Iris belum diisi di .env.local. Payout dialihkan ke pencatatan transfer manual admin.",
+        "Kredensial Midtrans Iris belum diisi di .env.local. Pilih kanal transfer manual admin.",
     };
   }
 
@@ -171,6 +173,7 @@ export async function createMidtransIrisPayout(
         "X-Idempotency-Key": input.idempotencyKey,
       },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(20_000),
     });
 
     const data = (await res.json()) as {
@@ -183,6 +186,7 @@ export async function createMidtransIrisPayout(
       return {
         ok: false,
         configured: true,
+        definitive: [400, 401, 403, 404, 422].includes(res.status),
         error:
           data.error_message ||
           `Midtrans Iris merespons HTTP ${res.status} saat membuat payout.`,
@@ -201,6 +205,7 @@ export async function createMidtransIrisPayout(
     return {
       ok: false,
       configured: true,
+      definitive: false,
       error: "Gagal menghubungi API Midtrans Iris.",
       payload,
     };

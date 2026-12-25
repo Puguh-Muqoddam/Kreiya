@@ -40,6 +40,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const result = await registerCreativeChallenge(parsed.data);
-  return NextResponse.json(result, { status: 200 });
+  try {
+    const result = await registerCreativeChallenge(parsed.data);
+    return NextResponse.json(result, { status: 200 });
+  } catch (error) {
+    console.error("registerCreativeChallenge gagal", error);
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "Data belum tersimpan karena gangguan sistem. Coba lagi sebentar lagi.",
+      },
+      { status: 500 }
+    );
+  }
 }

@@ -24,23 +24,19 @@ export async function registerCreativeChallenge(
   let persistenceMode: "live_db" | "local_preview" = "local_preview";
 
   if (process.env.DATABASE_URL?.trim()) {
-    try {
-      await prisma.challengeSubmission.create({
-        data: {
-          ticketId,
-          fullName: input.fullName,
-          creatorHandle: input.creatorHandle,
-          email: input.email,
-          themeTrack: input.themeTrack,
-          portfolioUrl: input.portfolioUrl || null,
-          conceptSummary: input.conceptSummary,
-          humanMadeConfirmed: input.humanMadeConfirmed,
-        },
-      });
-      persistenceMode = "live_db";
-    } catch {
-      // Fallback aman saat DB belum dimigrasi
-    }
+    await prisma.challengeSubmission.create({
+      data: {
+        ticketId,
+        fullName: input.fullName,
+        creatorHandle: input.creatorHandle,
+        email: input.email,
+        themeTrack: input.themeTrack,
+        portfolioUrl: input.portfolioUrl || null,
+        conceptSummary: input.conceptSummary,
+        humanMadeConfirmed: input.humanMadeConfirmed,
+      },
+    });
+    persistenceMode = "live_db";
   }
 
   const emailRes = await sendOrderLifecycleEmail({
@@ -71,21 +67,17 @@ export async function submitKreatorProInterest(input: ProInterestInput) {
   let persistenceMode: "live_db" | "local_preview" = "local_preview";
 
   if (process.env.DATABASE_URL?.trim()) {
-    try {
-      await prisma.proWaitlistEntry.create({
-        data: {
-          requestId,
-          creatorHandle: input.creatorHandle,
-          email: input.email,
-          billingCycle: input.billingCycle,
-          monthlyCommissionVolume: input.monthlyCommissionVolume,
-          desiredFeatures: input.desiredFeatures,
-        },
-      });
-      persistenceMode = "live_db";
-    } catch {
-      // Fallback aman saat DB belum dimigrasi
-    }
+    await prisma.proWaitlistEntry.create({
+      data: {
+        requestId,
+        creatorHandle: input.creatorHandle,
+        email: input.email,
+        billingCycle: input.billingCycle,
+        monthlyCommissionVolume: input.monthlyCommissionVolume,
+        desiredFeatures: input.desiredFeatures,
+      },
+    });
+    persistenceMode = "live_db";
   }
 
   const emailRes = await sendOrderLifecycleEmail({

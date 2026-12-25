@@ -48,16 +48,18 @@ export async function submitBriefAction(
     };
   }
 
-  const serviceSummary = await getServiceForBrief(parsed.data.serviceId);
-  const pricing = calculateHybridPricing({
-    basePrice: serviceSummary.basePrice,
-    licenseType: parsed.data.licenseType,
-    commercialExtra: serviceSummary.commercialExtra,
-    exclusiveExtra: serviceSummary.exclusiveExtra,
-    paymentMethod: parsed.data.paymentMethod,
-  });
-
   if (!process.env.DATABASE_URL) {
+    const serviceSummary = await getServiceForBrief(parsed.data.serviceId);
+    if (!serviceSummary) {
+      return { status: "error", message: "Layanan tidak ditemukan." };
+    }
+    const pricing = calculateHybridPricing({
+      basePrice: serviceSummary.basePrice,
+      licenseType: parsed.data.licenseType,
+      commercialExtra: serviceSummary.commercialExtra,
+      exclusiveExtra: serviceSummary.exclusiveExtra,
+      paymentMethod: parsed.data.paymentMethod,
+    });
     const simInvoice = `KRY-2026-${Date.now().toString(36).toUpperCase().slice(-5)}`;
     return {
       status: "success",
@@ -108,13 +110,11 @@ export async function submitBriefAction(
       invoiceNumber: created.order.invoiceNumber,
       message: `Brief berhasil dikirim (${created.order.invoiceNumber})! Menunggu konfirmasi kreator untuk mengunci slot.`,
     };
-  } catch {
-    const simInvoice = `KRY-2026-${Date.now().toString(36).toUpperCase().slice(-5)}`;
+  } catch (error) {
+    console.error("Gagal menyimpan brief", error);
     return {
-      status: "success",
-      persistedToDb: false,
-      invoiceNumber: simInvoice,
-      message: `Brief tervalidasi Zod; database belum dimigrasi sehingga order simulasi ${simInvoice} dibuat untuk pratinjau alur.`,
+      status: "error",
+      message: "Brief belum tersimpan karena gangguan sistem. Coba kirim lagi.",
     };
   }
 }

@@ -1,10 +1,7 @@
 import { OrderStatus, UserRole } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import {
-  computeArtworkSha256,
-  type LicenseCertificateData,
-} from "@/lib/license/pdf";
-import { getOrderWorkspace } from "@/lib/services/milestone";
+import { computeArtworkSha256, type LicenseCertificateData } from "@/lib/license/pdf";
+import { buildLocalDemoWorkspace } from "@/lib/services/milestone";
 import { LICENSE_META } from "@/lib/services/pricing";
 import type { LicenseTier } from "@/lib/validators/order";
 
@@ -142,7 +139,7 @@ export async function getOrIssueOrderLicense(params: {
   }
 
   // Mode simulasi lokal saat Supabase dikesampingkan
-  const ws = await getOrderWorkspace(params.orderIdOrInvoice);
+  const ws = buildLocalDemoWorkspace(params.orderIdOrInvoice);
   const sha256Hash =
     params.artworkSha256Override &&
     SHA256_HEX_REGEX.test(params.artworkSha256Override)

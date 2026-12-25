@@ -7,11 +7,8 @@ import { LiquidGlassPanel } from "@/components/glass/LiquidGlassPanel";
 import { Button } from "@/components/ui/Button";
 import { StatusSeal } from "@/components/ui/StatusSeal";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
-import type { OrderInvoiceDTO } from "@/lib/services/ledger";
-import {
-  calculateHybridPricing,
-  PAYMENT_MDR_META,
-} from "@/lib/services/pricing";
+import type { ClientOrderInvoiceDTO } from "@/lib/services/ledger";
+import { calculateHybridPricing, PAYMENT_MDR_META } from "@/lib/services/pricing";
 import type { PaymentMethodEstimate } from "@/lib/validators/order";
 
 interface PaymentAllocationRow {
@@ -76,7 +73,7 @@ function mapLedgerRowToCustomer(entry: {
 export function InvoiceCheckoutView({
   initialInvoice,
 }: {
-  initialInvoice: OrderInvoiceDTO;
+  initialInvoice: ClientOrderInvoiceDTO;
 }) {
   const [status, setStatus] = useState<OrderStatus>(initialInvoice.status);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodEstimate>(

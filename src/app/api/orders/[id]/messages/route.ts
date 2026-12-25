@@ -7,7 +7,7 @@ import {
 } from "@/lib/security/rate-limit";
 import { getAppUserByAuthId } from "@/lib/services/auth";
 import { getOrderMessagesLive, sendOrderMessageLive } from "@/lib/services/chat";
-import { getOrderWorkspace } from "@/lib/services/milestone";
+import { buildLocalDemoWorkspace } from "@/lib/services/milestone";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { sendMessageSchema } from "@/lib/validators/milestone";
 
@@ -56,7 +56,7 @@ export async function GET(
     return NextResponse.json(res, { status: 200 });
   }
 
-  const workspace = await getOrderWorkspace(routeOrderId);
+  const workspace = buildLocalDemoWorkspace(routeOrderId);
   return NextResponse.json(
     {
       ok: true,
@@ -153,7 +153,7 @@ export async function POST(
   }
 
   // Mode simulasi lokal saat Supabase dikesampingkan
-  const workspace = await getOrderWorkspace(routeOrderId);
+  const workspace = buildLocalDemoWorkspace(routeOrderId);
   const role = parsed.data.senderRoleHint ?? "BUYER";
   const now = new Date();
 

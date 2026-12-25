@@ -803,7 +803,7 @@ export function CuratorWorkbench({
               <span className="font-mono text-[11px] text-tarum">
                 {initialData.isIrisConfigured
                   ? "Midtrans Iris Terhubung"
-                  : "Fallback: Transfer Manual Admin"}
+                  : "Iris belum aktif, pakai transfer manual"}
               </span>
             </div>
             {payouts.length === 0 ? (
@@ -870,9 +870,13 @@ export function CuratorWorkbench({
                             <option value="MANUAL_ADMIN_TRANSFER">
                               Transfer Manual Admin (Catat Referensi Bank)
                             </option>
-                            <option value="MIDTRANS_IRIS">
-                              Midtrans Iris Otomatis (Fallback Manual Bila Kunci
-                              Belum Diisi)
+                            <option
+                              value="MIDTRANS_IRIS"
+                              disabled={
+                                initialData.isLiveDb && !initialData.isIrisConfigured
+                              }
+                            >
+                              Midtrans Iris Otomatis
                             </option>
                           </select>
                         </div>

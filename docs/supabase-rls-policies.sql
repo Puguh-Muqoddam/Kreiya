@@ -13,6 +13,8 @@ ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE order_status_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE milestones ENABLE ROW LEVEL SECURITY;
 ALTER TABLE ledger_entries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE payment_attempts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE creator_payouts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE licenses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE reports ENABLE ROW LEVEL SECURITY;
@@ -162,4 +164,14 @@ CREATE POLICY "challenge_submissions_curator_read"
 
 CREATE POLICY "pro_waitlist_entries_curator_read"
   ON pro_waitlist_entries FOR SELECT
+  USING (public.kreiya_is_curator_or_admin());
+
+-- 9. Sesi pembayaran & payout Iris: hanya CURATOR/ADMIN yang boleh membaca via klien
+--    (payment_attempts menyimpan token Snap); penulisan eksklusif dari server.
+CREATE POLICY "payment_attempts_curator_read"
+  ON payment_attempts FOR SELECT
+  USING (public.kreiya_is_curator_or_admin());
+
+CREATE POLICY "creator_payouts_curator_read"
+  ON creator_payouts FOR SELECT
   USING (public.kreiya_is_curator_or_admin());

@@ -40,6 +40,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const result = await createB2BManagedInquiry(parsed.data);
-  return NextResponse.json(result, { status: 200 });
+  try {
+    const result = await createB2BManagedInquiry(parsed.data);
+    return NextResponse.json(result, { status: 200 });
+  } catch (error) {
+    console.error("createB2BManagedInquiry gagal", error);
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "Data belum tersimpan karena gangguan sistem. Coba lagi sebentar lagi.",
+      },
+      { status: 500 }
+    );
+  }
 }

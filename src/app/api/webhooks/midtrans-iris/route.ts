@@ -1,22 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { z } from "zod";
-import {
-  getMidtransIrisConfig,
-  verifyIrisWebhookSignature,
-} from "@/lib/payment/iris";
-
-const irisWebhookSchema = z.object({
-  reference_no: z.string().trim().min(3),
-  amount: z.union([z.string(), z.number()]),
-  status: z.enum(["queued", "processed", "completed", "failed"]),
-  updated_at: z.string().optional(),
-  error_message: z.string().optional().nullable(),
-});
+import { getMidtransIrisConfig, verifyIrisWebhookSignature } from "@/lib/payment/iris";
+import { processIrisPayoutNotification } from "@/lib/services/payout";
+import { irisWebhookSchema } from "@/lib/validators/payment";
 
 /**
  * POST /api/webhooks/midtrans-iris
  * Menerima notifikasi status pencairan Midtrans Iris dan memverifikasi
- * header `X-Iris-Signature` dengan SHA-512 timingSafeEqual.
+ * header `X-Iris-Signature` dengan SHA-512 timingSafeEqual, lalu menyimpan statusnya.
+ * Payout gagal dibalik di ledger sehingga saldo kreator kembali.
  */
 export async function POST(request: NextRequest) {
   const rawBody = await request.text();
@@ -70,17 +61,27 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  if (process.env.DATABASE_URL?.trim()) {
+    const result = await processIrisPayoutNotification(parsed.data);
+    return result.ok
+      ? NextResponse.json(result)
+      : NextResponse.json(
+          { ok: false, error: result.error },
+          { status: result.httpStatus }
+        );
+  }
+
+  const isFailed = parsed.data.status === "failed" || parsed.data.status === "rejected";
   return NextResponse.json(
     {
       ok: true,
       mode: cfg ? (cfg.isProduction ? "iris_production" : "iris_sandbox") : "local_simulation",
       referenceNo: parsed.data.reference_no,
       status: parsed.data.status,
-      requiresManualFollowUp: parsed.data.status === "failed",
-      message:
-        parsed.data.status === "failed"
-          ? `Payout Iris ${parsed.data.reference_no} gagal. Tandai untuk pengecekan rekening kreator.`
-          : `Notifikasi payout Iris ${parsed.data.reference_no} (${parsed.data.status}) diterima.`,
+      requiresManualFollowUp: isFailed,
+      message: isFailed
+        ? `Payout Iris ${parsed.data.reference_no} gagal. Tandai untuk pengecekan rekening kreator.`
+        : `Notifikasi payout Iris ${parsed.data.reference_no} (${parsed.data.status}) diterima.`,
     },
     { status: 200 }
   );

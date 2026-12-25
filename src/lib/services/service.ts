@@ -201,68 +201,68 @@ function isDatabaseConfigured(): boolean {
 
 export async function getPublicCreatorProfile(
   rawHandle: string
-): Promise<PublicCreatorProfileDTO> {
+): Promise<PublicCreatorProfileDTO | null> {
   const normalized = decodeURIComponent(rawHandle).replace(/^@/, "").toLowerCase();
 
   if (isDatabaseConfigured()) {
-    try {
-      const user = await prisma.user.findUnique({
-        where: { username: normalized },
-        include: {
-          artistProfile: {
-            include: {
-              services: {
-                where: { isPublished: true },
-                include: { category: true },
-                orderBy: { createdAt: "desc" },
-              },
+    const user = await prisma.user.findUnique({
+      where: { username: normalized },
+      include: {
+        artistProfile: {
+          include: {
+            services: {
+              where: { isPublished: true },
+              include: { category: true },
+              orderBy: { createdAt: "desc" },
             },
           },
         },
-      });
+      },
+    });
 
-      if (user?.artistProfile) {
-        return {
-          handle: user.username,
-          fullName: user.fullName,
-          bio:
-            user.artistProfile.bio ??
-            "Kreator independen di Kreiya, 100% karya tangan manusia.",
-          culturalSpecialty:
-            user.artistProfile.culturalSpecialty ?? "Ilustrasi & Kriya Digital",
-          verified:
-            user.artistProfile.verificationStatus === "KREIYA_VERIFIED",
-          badgeSerialNumber: user.artistProfile.badgeSerialNumber,
-          isLiveDb: true,
-          services: user.artistProfile.services.map((s) => {
-            const mult =
-              (s.commercialMultipliers as Record<string, number> | null) ?? {};
-            return {
-              id: s.id,
-              slug: s.slug,
-              title: s.title,
-              description: s.description,
-              categorySlug: s.category.slug,
-              categoryName: s.category.name,
-              basePrice: Number(s.basePrice),
-              slotStatus: s.slotStatus,
-              maxSlots: s.maxSlots,
-              activeSlots: s.activeSlots,
-              deliveryDaysEstimate: s.deliveryDaysEstimate,
-              maxRevisions: s.maxRevisions,
-              tags: s.tags,
-              commercialExtra: Number(mult.commercial ?? 250_000),
-              exclusiveExtra: Number(mult.exclusive ?? 1_200_000),
-            };
-          }),
-          portfolio: FALLBACK_CREATORS.arasati.portfolio,
-        };
-      }
-    } catch {
-      // Graceful fallback ke data contoh saat DB belum dimigrasi atau belum terhubung
+    if (user?.artistProfile) {
+      return {
+        handle: user.username,
+        fullName: user.fullName,
+        bio:
+          user.artistProfile.bio ??
+          "Kreator independen di Kreiya, 100% karya tangan manusia.",
+        culturalSpecialty:
+          user.artistProfile.culturalSpecialty ?? "Ilustrasi & Kriya Digital",
+        verified: user.artistProfile.verificationStatus === "KREIYA_VERIFIED",
+        badgeSerialNumber: user.artistProfile.badgeSerialNumber,
+        isLiveDb: true,
+        services: user.artistProfile.services.map((s) => {
+          const mult = (s.commercialMultipliers as Record<string, number> | null) ?? {};
+          return {
+            id: s.id,
+            slug: s.slug,
+            title: s.title,
+            description: s.description,
+            categorySlug: s.category.slug,
+            categoryName: s.category.name,
+            basePrice: Number(s.basePrice),
+            slotStatus: s.slotStatus,
+            maxSlots: s.maxSlots,
+            activeSlots: s.activeSlots,
+            deliveryDaysEstimate: s.deliveryDaysEstimate,
+            maxRevisions: s.maxRevisions,
+            tags: s.tags,
+            commercialExtra: Number(mult.commercial ?? 250_000),
+            exclusiveExtra: Number(mult.exclusive ?? 1_200_000),
+          };
+        }),
+        portfolio: FALLBACK_CREATORS.arasati.portfolio,
+      };
     }
+    return null;
   }
 
+  return getDemoCreatorProfile(normalized);
+}
+
+/** Profil contoh untuk mode simulasi tanpa database. */
+export function getDemoCreatorProfile(normalized: string): PublicCreatorProfileDTO {
   return (
     FALLBACK_CREATORS[normalized] ?? {
       ...FALLBACK_CREATORS.arasati,
@@ -275,46 +275,43 @@ export async function getPublicCreatorProfile(
 export async function getStudioInitialServices(
   artistUserId?: string
 ): Promise<{ services: PublicServiceDTO[]; isLiveDb: boolean }> {
-  if (isDatabaseConfigured() && artistUserId) {
-    try {
-      const profile = await prisma.artistProfile.findUnique({
-        where: { userId: artistUserId },
-        include: {
-          services: {
-            include: { category: true },
-            orderBy: { createdAt: "desc" },
-          },
+  if (isDatabaseConfigured()) {
+    if (!artistUserId) return { isLiveDb: true, services: [] };
+    const profile = await prisma.artistProfile.findUnique({
+      where: { userId: artistUserId },
+      include: {
+        services: {
+          include: { category: true },
+          orderBy: { createdAt: "desc" },
         },
-      });
-      if (profile) {
-        return {
-          isLiveDb: true,
-          services: profile.services.map((s) => {
-            const mult =
-              (s.commercialMultipliers as Record<string, number> | null) ?? {};
-            return {
-              id: s.id,
-              slug: s.slug,
-              title: s.title,
-              description: s.description,
-              categorySlug: s.category.slug,
-              categoryName: s.category.name,
-              basePrice: Number(s.basePrice),
-              slotStatus: s.slotStatus,
-              maxSlots: s.maxSlots,
-              activeSlots: s.activeSlots,
-              deliveryDaysEstimate: s.deliveryDaysEstimate,
-              maxRevisions: s.maxRevisions,
-              tags: s.tags,
-              commercialExtra: Number(mult.commercial ?? 250_000),
-              exclusiveExtra: Number(mult.exclusive ?? 1_200_000),
-            };
-          }),
-        };
-      }
-    } catch {
-      // Fallback ke data contoh Studio
+      },
+    });
+    if (profile) {
+      return {
+        isLiveDb: true,
+        services: profile.services.map((s) => {
+          const mult = (s.commercialMultipliers as Record<string, number> | null) ?? {};
+          return {
+            id: s.id,
+            slug: s.slug,
+            title: s.title,
+            description: s.description,
+            categorySlug: s.category.slug,
+            categoryName: s.category.name,
+            basePrice: Number(s.basePrice),
+            slotStatus: s.slotStatus,
+            maxSlots: s.maxSlots,
+            activeSlots: s.activeSlots,
+            deliveryDaysEstimate: s.deliveryDaysEstimate,
+            maxRevisions: s.maxRevisions,
+            tags: s.tags,
+            commercialExtra: Number(mult.commercial ?? 250_000),
+            exclusiveExtra: Number(mult.exclusive ?? 1_200_000),
+          };
+        }),
+      };
     }
+    return { isLiveDb: true, services: [] };
   }
 
   return {

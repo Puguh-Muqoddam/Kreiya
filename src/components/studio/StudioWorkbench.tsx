@@ -22,6 +22,7 @@ import {
   StudioTabsTrigger,
 } from "@/components/ui/StudioTabs";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
+import { shrinkImageForUpload } from "@/lib/storage/client-upload";
 import type { IncomingBriefDTO } from "@/lib/services/order";
 import type { PublicServiceDTO } from "@/lib/services/service";
 
@@ -188,7 +189,7 @@ export function StudioWorkbench({
 
     try {
       const fd = new FormData();
-      fd.append("file", portfolioFile);
+      fd.append("file", await shrinkImageForUpload(portfolioFile));
       fd.append("title", portfolioTitle.trim() || portfolioFile.name);
 
       const response = await fetch("/api/storage/portfolio", {

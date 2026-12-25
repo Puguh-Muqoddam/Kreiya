@@ -1,6 +1,4 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { OrderStatus } from "@prisma/client";
-import { prisma } from "@/lib/db/prisma";
 import {
   buildMidtransSnapPayload,
   computeMidtransSignature,
@@ -11,19 +9,20 @@ import {
   getClientIdentifier,
   rateLimitExceededResponse,
 } from "@/lib/security/rate-limit";
+import { createOrderCheckout } from "@/lib/services/checkout";
 import {
+  buildDemoOrderInvoice,
   buildEscrowFundingEntries,
-  getOrderInvoiceSummary,
 } from "@/lib/services/ledger";
+import { getSessionAppUser } from "@/lib/services/order-access";
 import { calculateHybridPricing } from "@/lib/services/pricing";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createCheckoutSchema } from "@/lib/validators/payment";
 
 /**
  * POST /api/payments/midtrans/checkout
  * - Membuat transaksi Midtrans Snap untuk order berstatus ACCEPTED dengan rincian
  *   Hybrid Margin-First (ESCROW_HOLD + BUYER_SERVICE_FEE + PG_MDR_PASSTHROUGH).
- * - Ketika Supabase / Midtrans belum diisi di `.env.local`, otomatis mengembalikan
+ * - Tanpa DATABASE_URL (mode simulasi lokal) mengembalikan
  *   payload Snap siap-pakai + pratinjau webhook SHA-512 simulasi lokal.
  */
 export async function POST(request: NextRequest) {
@@ -57,73 +56,35 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const supabase = await createSupabaseServerClient();
-  const isDbLive = Boolean(process.env.DATABASE_URL);
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(
+    /\/$/,
+    ""
+  );
 
-  if (isDbLive && !supabase) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error: "Supabase Auth wajib dikonfigurasi untuk checkout pada database live.",
-      },
-      { status: 401 }
-    );
-  }
-
-  // Bila DB dan Supabase Auth aktif, tegakkan kepemilikan order oleh pembeli
-  if (isDbLive && supabase) {
-    const {
-      data: { user: authUser },
-    } = await supabase.auth.getUser();
-
-    if (!authUser) {
+  if (process.env.DATABASE_URL?.trim()) {
+    const appUser = await getSessionAppUser();
+    if (!appUser) {
       return NextResponse.json(
         { ok: false, error: "Silakan masuk terlebih dahulu untuk melanjutkan pembayaran." },
         { status: 401 }
       );
     }
-
-    const appUser = await prisma.user.findUnique({
-      where: { authUserId: authUser.id },
-      select: { id: true },
+    const result = await createOrderCheckout({
+      buyerUserId: appUser.id,
+      orderIdOrInvoice: parsed.data.orderId,
+      paymentMethod: parsed.data.paymentMethod,
+      appUrl,
     });
-
-    const dbOrder = await prisma.order.findFirst({
-      where: {
-        OR: [
-          { id: parsed.data.orderId },
-          { invoiceNumber: parsed.data.orderId },
-        ],
-      },
-      select: { id: true, buyerId: true, status: true },
-    });
-
-    if (!dbOrder) {
-      return NextResponse.json(
-        { ok: false, error: "Order tidak ditemukan." },
-        { status: 404 }
-      );
-    }
-
-    if (!appUser || dbOrder.buyerId !== appUser.id) {
-      return NextResponse.json(
-        { ok: false, error: "Kamu tidak memiliki izin untuk membayar order ini." },
-        { status: 403 }
-      );
-    }
-
-    if (dbOrder.status !== OrderStatus.ACCEPTED) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: `Pembayaran hanya dapat dibuat pada status ACCEPTED (status saat ini: ${dbOrder.status}).`,
-        },
-        { status: 409 }
-      );
-    }
+    return result.ok
+      ? NextResponse.json(result)
+      : NextResponse.json(
+          { ok: false, error: result.error },
+          { status: result.httpStatus }
+        );
   }
 
-  const invoice = await getOrderInvoiceSummary(parsed.data.orderId);
+  // Mode simulasi tanpa database: payload Snap contoh + pratinjau webhook SHA-512
+  const invoice = buildDemoOrderInvoice(parsed.data.orderId);
   const pricing = calculateHybridPricing({
     basePrice: invoice.basePrice,
     licenseType: invoice.licenseType,
@@ -134,24 +95,8 @@ export async function POST(request: NextRequest) {
     paymentMethod: parsed.data.paymentMethod,
   });
 
-  // Bila DB dan sesi Supabase live dan metode pembayaran berubah, sinkronkan estimasi MDR sebelum membuat Snap
-  if (isDbLive && supabase && invoice.isLiveDb) {
-    try {
-      await prisma.order.update({
-        where: { id: invoice.orderId },
-        data: { paymentGatewayFee: pricing.estimatedMdrFee },
-      });
-    } catch {
-      // Tetap lanjut bila tabel belum dimigrasi
-    }
-  }
-
-  const appUrl = (
-    process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
-  ).replace(/\/$/, "");
-
   const snapPayload = buildMidtransSnapPayload({
-    invoiceNumber: invoice.invoiceNumber,
+    midtransOrderId: invoice.invoiceNumber,
     serviceTitle: invoice.serviceTitle,
     licenseLabel: invoice.licenseLabel,
     subtotalCommission: pricing.subtotalCommission,

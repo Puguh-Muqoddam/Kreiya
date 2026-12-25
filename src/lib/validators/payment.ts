@@ -47,5 +47,21 @@ export const midtransWebhookSchema = z.object({
   currency: z.string().trim().optional(),
 });
 
+export const irisWebhookSchema = z.object({
+  reference_no: z.string().trim().min(3),
+  amount: z.coerce.number().nonnegative(),
+  status: z.enum([
+    "queued",
+    "approved",
+    "processed",
+    "completed",
+    "failed",
+    "rejected",
+  ]),
+  updated_at: z.string().optional(),
+  error_message: z.string().optional().nullable(),
+});
+
+export type IrisWebhookPayload = z.infer<typeof irisWebhookSchema>;
 export type CreateCheckoutInput = z.infer<typeof createCheckoutSchema>;
 export type MidtransWebhookPayload = z.infer<typeof midtransWebhookSchema>;

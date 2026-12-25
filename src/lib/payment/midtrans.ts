@@ -151,7 +151,7 @@ function truncateItemName(name: string): string {
  * - Item 3: Biaya Metode Pembayaran Midtrans (PG_MDR_PASSTHROUGH)
  */
 export function buildMidtransSnapPayload(params: {
-  invoiceNumber: string;
+  midtransOrderId: string;
   serviceTitle: string;
   licenseLabel: string;
   subtotalCommission: number;
@@ -197,7 +197,7 @@ export function buildMidtransSnapPayload(params: {
 
   return {
     transaction_details: {
-      order_id: params.invoiceNumber,
+      order_id: params.midtransOrderId,
       gross_amount: grossAmount,
     },
     item_details: itemDetails,
@@ -243,6 +243,7 @@ export async function createMidtransSnapTransaction(
         Authorization: `Basic ${authHeader}`,
       },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(20_000),
     });
 
     const json = (await res.json().catch(() => null)) as

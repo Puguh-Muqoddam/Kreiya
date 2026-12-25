@@ -4,6 +4,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import type { MilestoneStatus, OrderStatus } from "@prisma/client";
 import { OrderChatPanel } from "@/components/order/OrderChatPanel";
+import { OrderIssuePanel } from "@/components/order/OrderIssuePanel";
 import { Button } from "@/components/ui/Button";
 import { StatusSeal } from "@/components/ui/StatusSeal";
 import { SurfaceCard } from "@/components/ui/SurfaceCard";
@@ -15,6 +16,9 @@ import {
   type WorkspaceMessageDTO,
   type WorkspaceMilestoneDTO,
 } from "@/lib/services/milestone";
+
+import { sha256Hex, shrinkImageForUpload } from "@/lib/storage/client-upload";
+import { MAX_PROOF_BYTES } from "@/lib/validators/proof";
 
 export type ClientOrderWorkspaceDTO = Omit<
   OrderWorkspaceDTO,
@@ -265,7 +269,7 @@ export function OrderWorkspaceView({
 
     try {
       const formData = new FormData();
-      formData.set("file", file);
+      formData.set("file", await shrinkImageForUpload(file));
       formData.set(
         "title",
         `${initialWorkspace.invoiceNumber}-milestone-${sequenceOrder}`
@@ -307,17 +311,25 @@ export function OrderWorkspaceView({
 
   const handleUploadProof = async (file: File | null) => {
     if (!file) return;
+    if (file.size > MAX_PROOF_BYTES) {
+      setBanner({
+        tone: "error",
+        text: "Ukuran file bukti proses maksimal 25 MB.",
+      });
+      return;
+    }
     setBusyKey("proof-upload");
     setBanner(null);
 
     try {
-      const formData = new FormData();
-      formData.set("file", file);
-      formData.set("orderInvoice", initialWorkspace.invoiceNumber);
-
       const res = await fetch("/api/storage/proof", {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderInvoice: initialWorkspace.invoiceNumber,
+          filename: file.name,
+          byteLength: file.size,
+        }),
       });
       const data = await res.json();
 
@@ -329,11 +341,21 @@ export function OrderWorkspaceView({
         return;
       }
 
+      // File dikirim langsung ke bucket privat; uploadUrl kosong hanya pada mode simulasi
+      if (data.uploadUrl) {
+        const put = await fetch(data.uploadUrl, { method: "PUT", body: file });
+        if (!put.ok) {
+          setBanner({
+            tone: "error",
+            text: "Penyimpanan menolak file bukti proses. Coba unggah lagi.",
+          });
+          return;
+        }
+      }
+
       setUploadedProofKey(data.objectKey);
       setUploadedProofExpiresAt(data.proofExpiresAt ?? null);
-      if (typeof data.sha256Checksum === "string") {
-        setProofSha256Preview(data.sha256Checksum);
-      }
+      setProofSha256Preview(await sha256Hex(file));
       setBanner({
         tone: "success",
         text: `Bukti proses berhasil diunggah (akan dihapus otomatis pada ${formatShortDate(data.proofExpiresAt)}).`,
@@ -341,7 +363,7 @@ export function OrderWorkspaceView({
     } catch {
       setBanner({
         tone: "error",
-        text: "Gagal terhubung ke endpoint unggah bukti proses.",
+        text: "Bukti proses belum terunggah. Periksa koneksi lalu coba lagi.",
       });
     } finally {
       setBusyKey(null);
@@ -602,6 +624,7 @@ export function OrderWorkspaceView({
     }
   };
 
+  const isOrderActive = orderStatus === "FUNDED" || orderStatus === "IN_PROGRESS";
   const orderSeal = getOrderStatusSeal(orderStatus);
 
   return (
@@ -738,9 +761,9 @@ export function OrderWorkspaceView({
               activeRole === "ARTIST" &&
               prevApproved &&
               (m.status === "PENDING" || m.status === "REVISION_REQUESTED") &&
-              (orderStatus === "FUNDED" || orderStatus === "IN_PROGRESS");
+              isOrderActive;
             const canBuyerReview =
-              activeRole === "BUYER" && m.status === "SUBMITTED";
+              activeRole === "BUYER" && m.status === "SUBMITTED" && isOrderActive;
             const previewRef =
               uploadedPreviewByMilestone[m.sequenceOrder] ||
               m.previewWatermarkedUrl;
@@ -1175,6 +1198,27 @@ export function OrderWorkspaceView({
               </p>
             ) : null}
           </SurfaceCard>
+
+          <OrderIssuePanel
+            invoiceNumber={initialWorkspace.invoiceNumber}
+            orderStatus={orderStatus}
+            onDisputeOpened={(note) => {
+              setHistory((prev) => [
+                ...prev,
+                {
+                  id: `hist-dispute-${Date.now()}`,
+                  fromStatus: orderStatus,
+                  toStatus: "DISPUTED",
+                  note,
+                  createdAtLabel: new Date().toLocaleTimeString("id-ID", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }),
+                },
+              ]);
+              setOrderStatus("DISPUTED");
+            }}
+          />
 
           {/* Chat Order Realtime */}
           <OrderChatPanel

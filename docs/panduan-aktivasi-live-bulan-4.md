@@ -51,7 +51,8 @@ Dokumen ini adalah urutan kerja praktis untuk menghidupkan seluruh layanan produ
    - `kreiya-public`: untuk aset portofolio WebP ber-watermark (aktifkan public dev URL atau custom domain CDN, lalu isi ke `NEXT_PUBLIC_R2_PUBLIC_URL`).
    - `kreiya-private-proof`: biarkan **privat penuh** (tidak boleh public read).
 2. Pada bucket `kreiya-private-proof`, buka **Settings -> Object lifecycle rules** dan terapkan aturan hapus otomatis 30 hari untuk prefiks `proof-of-process/` mengacu pada `docs/r2-lifecycle-uu-pdp.json` (kepatuhan retensi data UU PDP No. 27 Tahun 2022).
-3. Buat **R2 API Token** dengan izin Object Read & Write untuk kedua bucket tersebut, lalu isi 6 variabel berikut di `.env.local` dan Vercel:
+3. Pada bucket `kreiya-private-proof`, buka **Settings -> CORS Policy** dan tempel `docs/r2-cors.json` (ganti `https://kreiya.id` dengan domain produksimu). Tanpa ini unggahan bukti proses dari browser akan ditolak, karena file dikirim langsung ke R2 tanpa melewati Vercel.
+4. Buat **R2 API Token** dengan izin Object Read & Write untuk kedua bucket tersebut, lalu isi 6 variabel berikut di `.env.local` dan Vercel:
    - `R2_ACCOUNT_ID`
    - `R2_ACCESS_KEY_ID`
    - `R2_SECRET_ACCESS_KEY`
@@ -71,7 +72,9 @@ Dokumen ini adalah urutan kerja praktis untuk menghidupkan seluruh layanan produ
 2. *(Opsional untuk payout otomatis di Minggu 16)* Jika akun **Midtrans Iris** sudah aktif:
    - Isi `MIDTRANS_IRIS_CREATOR_API_KEY` dan `MIDTRANS_IRIS_MERCHANT_KEY`.
    - Atur Iris Notification URL ke: `https://<domain-kreiya>/api/webhooks/midtrans-iris`.
-   - Selama kedua kunci Iris masih kosong, Panel Kurator otomatis memakai **Transfer Manual Admin** tanpa error.
+   - Selama kunci Iris masih kosong, pilihan Iris di Panel Kurator nonaktif; gunakan **Transfer Manual Admin** dan catat hanya setelah dana benar-benar ditransfer.
+   - Bila panel melaporkan status payout "belum pasti", cek portal Iris lalu ulangi dengan nomor referensi, nominal, dan rekening yang sama. Jangan membuat referensi baru sebelum statusnya jelas.
+3. Dana yang masuk tetapi tidak bisa dipakai (bayar ganda, order sudah batal, nominal beda) muncul di tab **Laporan** Panel Kurator dengan awalan `[Otomatis] Perlu refund manual`.
 
 ---
 
@@ -100,6 +103,7 @@ Dokumen ini adalah urutan kerja praktis untuk menghidupkan seluruh layanan produ
    - [ ] Akun Kreator menerima brief di `/studio` (memverifikasi kunci slot `SELECT ... FOR UPDATE`).
    - [ ] Pembeli menyelesaikan pembayaran di `/orders/[id]/invoice` via Midtrans Sandbox simulator; webhook `/api/webhooks/midtrans` terverifikasi SHA-512 dan mencatat `ESCROW_HOLD`, `BUYER_SERVICE_FEE`, dan `PG_MDR_PASSTHROUGH` secara idempoten.
    - [ ] Kreator mengunggah Milestone 1, 2, dan 3 beserta file Proof of Process ke `kreiya-private-proof`, lalu Pembeli menyetujui ketiga milestone.
+   - [ ] Pada order terpisah, buka mediasi dari workspace, pastikan milestone tidak bisa disetujui, lalu selesaikan dari tab **Sengketa** Panel Kurator.
    - [ ] Order berubah ke `COMPLETED`, slot layanan terbebas, dan `activeEscrowLiability` di `/curator/analytics` kembali ke `Rp0` untuk order tersebut.
    - [ ] Pembeli mengunduh PDF Sertifikat Lisensi HKI (`/api/orders/[id]/license/pdf`) dan memverifikasi hash `SHA-256` 64 karakter muncul di dokumen.
    - [ ] Admin melakukan payout di `/curator` (mencatat `PAYOUT DEBIT`), mengirim 1 uji permintaan di `/b2b` dan memastikan muncul di tab **Proyek B2B (12%)**, lalu mengunduh CSV pajak Agent-Model di `/curator/analytics`.

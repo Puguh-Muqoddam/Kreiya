@@ -11,18 +11,12 @@ export default async function StudioPage() {
   let artistProfileId: string | undefined;
 
   if (process.env.DATABASE_URL) {
-    try {
-      const supabase = await createSupabaseServerClient();
-      const authUser = supabase
-        ? (await supabase.auth.getUser()).data.user
-        : null;
-      if (authUser) {
-        const appUser = await getAppUserByAuthId(authUser.id);
-        appUserId = appUser?.id;
-        artistProfileId = appUser?.artistProfile?.id;
-      }
-    } catch {
-      // Tetap lanjut ke mode pratinjau lokal bila DB belum dimigrasi
+    const supabase = await createSupabaseServerClient();
+    const authUser = supabase ? (await supabase.auth.getUser()).data.user : null;
+    if (authUser) {
+      const appUser = await getAppUserByAuthId(authUser.id);
+      appUserId = appUser?.id;
+      artistProfileId = appUser?.artistProfile?.id;
     }
   }
 

@@ -1,4 +1,9 @@
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  HeadObjectCommand,
+  NotFound,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export interface R2Config {
@@ -39,6 +44,8 @@ export function isR2Configured(): boolean {
 function createR2Client(cfg: R2Config): S3Client {
   return new S3Client({
     region: "auto",
+    // Tanpa ini SDK menyisipkan checksum body kosong ke presigned URL dan PUT browser ditolak
+    requestChecksumCalculation: "WHEN_REQUIRED",
     endpoint: `https://${cfg.accountId}.r2.cloudflarestorage.com`,
     credentials: {
       accessKeyId: cfg.accessKeyId,
@@ -174,58 +181,59 @@ export async function uploadProtectedBufferToR2(params: {
   };
 }
 
+const PROOF_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+const PROOF_UPLOAD_EXPIRY_SECONDS = 600;
+
+export function buildProofKeyPrefix(invoice: string, handle: string): string {
+  return `proof-of-process/${sanitizeKeySegment(invoice)}/${sanitizeKeySegment(handle)}/`;
+}
+
 /**
- * Mengunggah file bukti proses (Proof of Process: .psd, .clip, .sai, .procreate, .mp4, atau gambar WIP)
- * ke bucket privat R2 dengan metadata retensi TTL 30 hari sesuai UU PDP No. 27 Tahun 2022.
+ * URL PUT sementara untuk bukti proses (.psd, .clip, .procreate, .mp4, dst) ke bucket privat.
+ * Ukuran file ikut ditandatangani; retensi 30 hari (UU PDP No. 27/2022) ditegakkan
+ * lifecycle rule pada prefiks `proof-of-process/`.
  */
-export async function uploadProofBufferToR2(params: {
+export async function createPresignedProofUpload(params: {
   orderInvoice: string;
   ownerHandle: string;
   originalFilename: string;
-  buffer: Buffer;
-  contentType: string;
-  retentionDays?: number;
-}) {
+  byteLength: number;
+  simulate: boolean;
+}): Promise<{
+  objectKey: string;
+  uploadUrl: string | null;
+  proofExpiresAt: string;
+}> {
+  const objectKey = `${buildProofKeyPrefix(params.orderInvoice, params.ownerHandle)}${Date.now()}-${sanitizeKeySegment(params.originalFilename)}`;
+  const proofExpiresAt = new Date(Date.now() + PROOF_RETENTION_MS).toISOString();
   const cfg = getR2Config();
-  const safeInvoice = sanitizeKeySegment(params.orderInvoice || "order");
-  const safeHandle = sanitizeKeySegment(params.ownerHandle || "kreator");
-  const safeFile = sanitizeKeySegment(params.originalFilename || "proof.png");
-  const objectKey = `proof-of-process/${safeInvoice}/${safeHandle}/${Date.now()}-${safeFile}`;
-
-  const days = params.retentionDays ?? 30;
-  const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
-
-  if (!cfg) {
-    return {
-      ok: false as const,
-      configured: false as const,
-      bucket: "kreiya-private-proof",
-      objectKey,
-      expiresAt,
-    };
+  if (params.simulate || !cfg) {
+    return { objectKey, uploadUrl: null, proofExpiresAt };
   }
 
-  const client = createR2Client(cfg);
-  await client.send(
+  const uploadUrl = await getSignedUrl(
+    createR2Client(cfg),
     new PutObjectCommand({
       Bucket: cfg.privateBucket,
       Key: objectKey,
-      Body: params.buffer,
-      ContentType: params.contentType || "application/octet-stream",
-      CacheControl: "private, no-store",
-      Metadata: {
-        "x-robots-tag": "noai, noimageai",
-        "kreiya-bucket-policy": "uu-pdp-ttl-30d",
-        "kreiya-expires-at": expiresAt.toISOString(),
-      },
-    })
+      ContentLength: params.byteLength,
+    }),
+    { expiresIn: PROOF_UPLOAD_EXPIRY_SECONDS }
   );
+  return { objectKey, uploadUrl, proofExpiresAt };
+}
 
-  return {
-    ok: true as const,
-    configured: true as const,
-    bucket: cfg.privateBucket,
-    objectKey,
-    expiresAt,
-  };
+/** Ukuran objek di bucket privat, atau `null` bila tidak ada. */
+export async function getPrivateObjectSize(objectKey: string): Promise<number | null> {
+  const cfg = getR2Config();
+  if (!cfg) return null;
+  try {
+    const head = await createR2Client(cfg).send(
+      new HeadObjectCommand({ Bucket: cfg.privateBucket, Key: objectKey })
+    );
+    return head.ContentLength ?? null;
+  } catch (error) {
+    if (error instanceof NotFound) return null;
+    throw error;
+  }
 }

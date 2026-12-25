@@ -111,7 +111,7 @@ export function computeUnitEconomicsFromLedger(params: {
         creatorReleaseTotal += signed;
         break;
       case LedgerAccountType.PAYOUT:
-        payoutTotal += amt;
+        payoutTotal -= signed;
         break;
       case LedgerAccountType.REFUND:
         refundTotal += amt;
@@ -525,56 +525,52 @@ function buildLocalPreviewReport(): UnitEconomicsReportDTO {
 
 export async function getUnitEconomicsReport(): Promise<UnitEconomicsReportDTO> {
   if (process.env.DATABASE_URL?.trim()) {
-    try {
-      const [ledgerRows, orders] = await Promise.all([
-        prisma.ledgerEntry.findMany({
-          include: { order: { select: { invoiceNumber: true } } },
-          orderBy: { createdAt: "desc" },
-          take: 500,
-        }),
-        prisma.order.findMany({
-          select: { status: true, buyerId: true },
-        }),
-      ]);
+    const [ledgerRows, orders] = await Promise.all([
+      prisma.ledgerEntry.findMany({
+        include: { order: { select: { invoiceNumber: true } } },
+        orderBy: { createdAt: "desc" },
+        take: 500,
+      }),
+      prisma.order.findMany({
+        select: { status: true, buyerId: true },
+      }),
+    ]);
 
-      const buyerCountMap = new Map<string, number>();
-      let completedOrders = 0;
-      let disputedOrders = 0;
+    const buyerCountMap = new Map<string, number>();
+    let completedOrders = 0;
+    let disputedOrders = 0;
 
-      for (const ord of orders) {
-        buyerCountMap.set(ord.buyerId, (buyerCountMap.get(ord.buyerId) ?? 0) + 1);
-        if (ord.status === OrderStatus.COMPLETED) completedOrders += 1;
-        if (ord.status === OrderStatus.DISPUTED) disputedOrders += 1;
-      }
-
-      let repeatBuyers = 0;
-      for (const count of buyerCountMap.values()) {
-        if (count >= 2) repeatBuyers += 1;
-      }
-
-      return computeUnitEconomicsFromLedger({
-        isLiveDb: true,
-        entries: ledgerRows.map((row) => ({
-          id: row.id,
-          invoiceNumber: row.order?.invoiceNumber ?? row.pgTransactionId ?? "-",
-          accountType: row.accountType,
-          direction: row.direction,
-          amount: Math.round(Number(row.amount)),
-          idempotencyKey: row.idempotencyKey,
-          description: row.description ?? "",
-          createdAtIso: row.createdAt.toISOString(),
-        })),
-        orderCounts: {
-          totalOrders: orders.length,
-          completedOrders,
-          disputedOrders,
-          uniqueBuyers: buyerCountMap.size,
-          repeatBuyers,
-        },
-      });
-    } catch {
-      // Fallback ke simulasi lokal bila DB belum dimigrasi
+    for (const ord of orders) {
+      buyerCountMap.set(ord.buyerId, (buyerCountMap.get(ord.buyerId) ?? 0) + 1);
+      if (ord.status === OrderStatus.COMPLETED) completedOrders += 1;
+      if (ord.status === OrderStatus.DISPUTED) disputedOrders += 1;
     }
+
+    let repeatBuyers = 0;
+    for (const count of buyerCountMap.values()) {
+      if (count >= 2) repeatBuyers += 1;
+    }
+
+    return computeUnitEconomicsFromLedger({
+      isLiveDb: true,
+      entries: ledgerRows.map((row) => ({
+        id: row.id,
+        invoiceNumber: row.order?.invoiceNumber ?? row.pgTransactionId ?? "-",
+        accountType: row.accountType,
+        direction: row.direction,
+        amount: Math.round(Number(row.amount)),
+        idempotencyKey: row.idempotencyKey,
+        description: row.description ?? "",
+        createdAtIso: row.createdAt.toISOString(),
+      })),
+      orderCounts: {
+        totalOrders: orders.length,
+        completedOrders,
+        disputedOrders,
+        uniqueBuyers: buyerCountMap.size,
+        repeatBuyers,
+      },
+    });
   }
 
   return buildLocalPreviewReport();

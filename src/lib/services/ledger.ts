@@ -2,7 +2,9 @@ import {
   LedgerAccountType,
   LedgerDirection,
   OrderStatus,
+  PaymentAttemptStatus,
   Prisma,
+  ReportReason,
   SlotStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
@@ -49,6 +51,8 @@ export interface OrderInvoiceDTO {
   serviceTitle: string;
   creatorHandle: string;
   creatorName: string;
+  creatorUserId: string;
+  buyerUserId: string;
   buyerName: string;
   buyerEmail: string;
   licenseType: LicenseTier;
@@ -79,6 +83,12 @@ export interface OrderInvoiceDTO {
   }>;
 }
 
+/** Data invoice yang aman dikirim ke browser (tanpa email dan ID pengguna). */
+export type ClientOrderInvoiceDTO = Omit<
+  OrderInvoiceDTO,
+  "buyerEmail" | "buyerUserId" | "creatorUserId"
+>;
+
 export type WebhookProcessResult =
   | {
       ok: true;
@@ -88,16 +98,13 @@ export type WebhookProcessResult =
       invoiceNumber: string;
       status: OrderStatus;
       entriesRecorded: number;
+      needsManualRefund?: boolean;
       message: string;
     }
   | {
       ok: false;
-      httpStatus: 404 | 409;
-      code:
-        | "ORDER_NOT_FOUND"
-        | "AMOUNT_MISMATCH"
-        | "INVALID_ORDER_STATE"
-        | "NEEDS_MANUAL_REFUND";
+      httpStatus: 404;
+      code: "ORDER_NOT_FOUND";
       message: string;
     };
 
@@ -284,17 +291,34 @@ export function isMidtransFailed(payload: MidtransWebhookPayload): boolean {
   );
 }
 
+/** Sesi Snap berumur lebih dari ini dianggap tidak akan dibayar lagi. */
+export const PAYMENT_ATTEMPT_TTL_MS = 24 * 60 * 60 * 1000;
+
 /**
  * Memproses notifikasi webhook Midtrans yang sudah lolos verifikasi SHA-512 secara atomik & idempoten:
- * 1. Mengunci baris `orders` dengan `SELECT ... FOR UPDATE`.
- * 2. Mengecek idempotensi (`FUNDED` atau `idempotency_key` sudah tercatat).
- * 3. Memverifikasi kesesuaian `gross_amount` terhadap total tagihan order.
- * 4. Mencatat 3 baris append-only ledger terpisah + memindah status `ACCEPTED -> FUNDED` + audit trail.
+ * 1. Mencari sesi pembayaran (`payment_attempts`) lalu mengunci baris `orders` dengan `FOR UPDATE`.
+ * 2. Mencocokkan `gross_amount` dengan nominal yang dikunci pada sesi tersebut.
+ * 3. Mencatat 3 baris append-only ledger + memindah status `ACCEPTED -> FUNDED` + audit trail.
+ * 4. Dana sah yang tidak bisa dipakai (order batal, bayar ganda, nominal beda) ditandai
+ *    `NEEDS_REFUND` dan masuk antrean laporan kurator, tidak pernah dibuang diam-diam.
  */
 export async function processMidtransWebhookNotification(
   payload: MidtransWebhookPayload
 ): Promise<WebhookProcessResult> {
-  return prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx): Promise<WebhookProcessResult> => {
+    const notFound: WebhookProcessResult = {
+      ok: false,
+      httpStatus: 404,
+      code: "ORDER_NOT_FOUND",
+      message: `Sesi pembayaran ${payload.order_id} tidak ditemukan.`,
+    };
+
+    const attemptRef = await tx.paymentAttempt.findUnique({
+      where: { midtransOrderId: payload.order_id },
+      select: { id: true, orderId: true },
+    });
+    if (!attemptRef) return notFound;
+
     const lockedOrders = await tx.$queryRaw<
       Array<{
         id: string;
@@ -302,91 +326,97 @@ export async function processMidtransWebhookNotification(
         buyer_id: string;
         service_id: string;
         status: OrderStatus;
-        subtotal_amount: string;
-        license_fee_amount: string;
-        buyer_service_fee: string;
-        payment_gateway_fee: string;
       }>
     >(
-      Prisma.sql`SELECT id, invoice_number, buyer_id, service_id, status, subtotal_amount, license_fee_amount, buyer_service_fee, payment_gateway_fee FROM orders WHERE invoice_number = ${payload.order_id} FOR UPDATE`
+      Prisma.sql`SELECT id, invoice_number, buyer_id, service_id, status FROM orders WHERE id = ${attemptRef.orderId} FOR UPDATE`
     );
-
     const order = lockedOrders[0];
-    if (!order) {
-      return {
-        ok: false,
-        httpStatus: 404,
-        code: "ORDER_NOT_FOUND",
-        message: `Order dengan invoice ${payload.order_id} tidak ditemukan.`,
-      };
-    }
+    if (!order) return notFound;
 
-    const subtotalCommission = Math.round(
-      Number(order.subtotal_amount) + Number(order.license_fee_amount)
-    );
-    const buyerServiceFee = Math.round(Number(order.buyer_service_fee));
-    const pgMdrFee = Math.round(Number(order.payment_gateway_fee));
-    const expectedGross = subtotalCommission + buyerServiceFee + pgMdrFee;
-    const receivedGross = Math.round(Number(payload.gross_amount));
+    // Baca ulang setelah order terkunci agar notifikasi paralel melihat status terbaru
+    const attempt = await tx.paymentAttempt.findUniqueOrThrow({
+      where: { id: attemptRef.id },
+    });
+
+    const respond = (
+      message: string,
+      extra: {
+        status?: OrderStatus;
+        idempotent?: boolean;
+        entriesRecorded?: number;
+        needsManualRefund?: boolean;
+      } = {}
+    ): WebhookProcessResult => ({
+      ok: true,
+      httpStatus: 200,
+      idempotent: extra.idempotent ?? false,
+      orderId: order.id,
+      invoiceNumber: order.invoice_number,
+      status: extra.status ?? order.status,
+      entriesRecorded: extra.entriesRecorded ?? 0,
+      ...(extra.needsManualRefund ? { needsManualRefund: true } : {}),
+      message,
+    });
 
     if (isMidtransSettled(payload)) {
-      const holdKey = `midtrans:fund:${order.invoice_number}:ESCROW_HOLD`;
-      const existingHold = await tx.ledgerEntry.findUnique({
-        where: { idempotencyKey: holdKey },
-        select: { id: true },
-      });
-
       if (
-        existingHold ||
-        order.status === OrderStatus.FUNDED ||
-        order.status === OrderStatus.IN_PROGRESS ||
-        order.status === OrderStatus.COMPLETED
+        attempt.status === PaymentAttemptStatus.SETTLED ||
+        attempt.status === PaymentAttemptStatus.NEEDS_REFUND
       ) {
-        return {
-          ok: true,
-          httpStatus: 200,
-          idempotent: true,
-          orderId: order.id,
-          invoiceNumber: order.invoice_number,
-          status: order.status,
-          entriesRecorded: 0,
-          message: "Notifikasi duplikat diabaikan secara idempoten (dana sudah tercatat).",
-        };
+        return respond(
+          "Notifikasi duplikat diabaikan secara idempoten (pembayaran sudah tercatat).",
+          {
+            idempotent: true,
+            needsManualRefund: attempt.status === PaymentAttemptStatus.NEEDS_REFUND,
+          }
+        );
       }
 
-      if (order.status === OrderStatus.CANCELLED) {
-        return {
-          ok: false,
-          httpStatus: 409,
-          code: "NEEDS_MANUAL_REFUND",
-          message:
-            "Order sudah berstatus CANCELLED saat dana settlement masuk. Tandai untuk refund manual.",
-        };
-      }
+      const expectedGross = Number(attempt.grossAmount);
+      const receivedGross = Number(payload.gross_amount);
+      const refundReason =
+        receivedGross !== expectedGross
+          ? `nominal diterima Rp${receivedGross.toLocaleString("id-ID")} berbeda dari tagihan sesi Rp${expectedGross.toLocaleString("id-ID")}`
+          : order.status !== OrderStatus.ACCEPTED
+            ? `order sudah berstatus ${order.status} saat dana masuk`
+            : null;
 
-      if (order.status !== OrderStatus.ACCEPTED) {
-        return {
-          ok: false,
-          httpStatus: 409,
-          code: "INVALID_ORDER_STATE",
-          message: `Order berstatus ${order.status}, hanya order ACCEPTED yang dapat menerima pembayaran.`,
-        };
-      }
-
-      if (Math.abs(receivedGross - expectedGross) > 1) {
-        return {
-          ok: false,
-          httpStatus: 409,
-          code: "AMOUNT_MISMATCH",
-          message: `Nominal gross_amount Midtrans (${receivedGross}) tidak cocok dengan total tagihan order (${expectedGross}).`,
-        };
+      if (refundReason) {
+        const note = `Perlu refund manual Rp${receivedGross.toLocaleString("id-ID")}: ${refundReason}. Midtrans order_id ${payload.order_id}, tx ${payload.transaction_id}.`;
+        await tx.paymentAttempt.update({
+          where: { id: attempt.id },
+          data: {
+            status: PaymentAttemptStatus.NEEDS_REFUND,
+            pgTransactionId: payload.transaction_id,
+            note,
+          },
+        });
+        await tx.report.create({
+          data: {
+            orderId: order.id,
+            reporterId: order.buyer_id,
+            reason: ReportReason.PAYMENT_DISPUTE,
+            details: `[Otomatis] ${note}`,
+            evidenceUrl: `/orders/${order.invoice_number}`,
+          },
+        });
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId: order.id,
+            fromStatus: order.status,
+            toStatus: order.status,
+            changedById: null,
+            note,
+          },
+        });
+        return respond(note, { needsManualRefund: true });
       }
 
       const planned = buildEscrowFundingEntries({
         invoiceNumber: order.invoice_number,
-        subtotalCommission,
-        buyerServiceFee,
-        pgMdrFee,
+        subtotalCommission: Number(attempt.subtotalCommission),
+        buyerServiceFee: Number(attempt.buyerServiceFee),
+        pgMdrFee: Number(attempt.paymentGatewayFee),
         paymentType: payload.payment_type,
       });
 
@@ -402,17 +432,28 @@ export async function processMidtransWebhookNotification(
           pgTransactionId: payload.transaction_id,
           description: entry.description,
           metadata: {
+            paymentAttemptId: attempt.id,
             paymentType: payload.payment_type ?? null,
             settlementTime: payload.settlement_time ?? null,
             taxCategory: entry.taxCategory,
           },
         })),
-        skipDuplicates: true,
+      });
+
+      await tx.paymentAttempt.update({
+        where: { id: attempt.id },
+        data: {
+          status: PaymentAttemptStatus.SETTLED,
+          pgTransactionId: payload.transaction_id,
+        },
       });
 
       await tx.order.update({
         where: { id: order.id },
-        data: { status: OrderStatus.FUNDED },
+        data: {
+          status: OrderStatus.FUNDED,
+          paymentGatewayFee: attempt.paymentGatewayFee,
+        },
       });
 
       await tx.orderStatusHistory.create({
@@ -425,118 +466,123 @@ export async function processMidtransWebhookNotification(
         },
       });
 
-      return {
-        ok: true,
-        httpStatus: 200,
-        idempotent: false,
-        orderId: order.id,
-        invoiceNumber: order.invoice_number,
-        status: OrderStatus.FUNDED,
-        entriesRecorded: created.count,
-        message: "Pembayaran terverifikasi, ledger escrow tercatat, dan order kini berstatus FUNDED.",
-      };
+      return respond(
+        "Pembayaran terverifikasi, ledger escrow tercatat, dan order kini berstatus FUNDED.",
+        { status: OrderStatus.FUNDED, entriesRecorded: created.count }
+      );
     }
 
-    if (isMidtransFailed(payload)) {
-      if (order.status === OrderStatus.CANCELLED) {
-        return {
-          ok: true,
-          httpStatus: 200,
-          idempotent: true,
+    if (isMidtransFailed(payload) && attempt.status === PaymentAttemptStatus.PENDING) {
+      await tx.paymentAttempt.update({
+        where: { id: attempt.id },
+        data: {
+          status: PaymentAttemptStatus.FAILED,
+          pgTransactionId: payload.transaction_id,
+          note: `Midtrans: ${payload.transaction_status}`,
+        },
+      });
+
+      // Sesi lain yang masih bisa dibayar tidak boleh ikut dibatalkan
+      const otherPayableAttempts = await tx.paymentAttempt.count({
+        where: {
           orderId: order.id,
-          invoiceNumber: order.invoice_number,
-          status: OrderStatus.CANCELLED,
-          entriesRecorded: 0,
-          message: "Order sudah dibatalkan sebelumnya (idempoten).",
-        };
+          status: PaymentAttemptStatus.PENDING,
+          createdAt: { gt: new Date(Date.now() - PAYMENT_ATTEMPT_TTL_MS) },
+        },
+      });
+
+      if (order.status !== OrderStatus.ACCEPTED || otherPayableAttempts > 0) {
+        return respond(
+          `Sesi pembayaran ${payload.transaction_status}; status order tidak berubah.`
+        );
       }
 
-      if (order.status === OrderStatus.ACCEPTED) {
-        const lockedSvc = await tx.$queryRaw<
-          Array<{ id: string; max_slots: number; active_slots: number }>
-        >(
-          Prisma.sql`SELECT id, max_slots, active_slots FROM services WHERE id = ${order.service_id} FOR UPDATE`
-        );
-        const svc = lockedSvc[0];
-        if (svc && svc.active_slots > 0) {
-          const nextActive = svc.active_slots - 1;
-          await tx.service.update({
-            where: { id: svc.id },
-            data: {
-              activeSlots: nextActive,
-              slotStatus:
-                nextActive < svc.max_slots ? SlotStatus.OPEN : SlotStatus.FULL,
-            },
-          });
-        }
-
-        await tx.order.update({
-          where: { id: order.id },
-          data: { status: OrderStatus.CANCELLED },
-        });
-
-        await tx.orderStatusHistory.create({
+      const lockedSvc = await tx.$queryRaw<
+        Array<{ id: string; max_slots: number; active_slots: number }>
+      >(
+        Prisma.sql`SELECT id, max_slots, active_slots FROM services WHERE id = ${order.service_id} FOR UPDATE`
+      );
+      const svc = lockedSvc[0];
+      if (svc && svc.active_slots > 0) {
+        const nextActive = svc.active_slots - 1;
+        await tx.service.update({
+          where: { id: svc.id },
           data: {
-            orderId: order.id,
-            fromStatus: order.status,
-            toStatus: OrderStatus.CANCELLED,
-            changedById: null,
-            note: `Pembayaran Midtrans berstatus ${payload.transaction_status} (tx: ${payload.transaction_id}). Slot layanan dilepas kembali.`,
+            activeSlots: nextActive,
+            slotStatus: nextActive < svc.max_slots ? SlotStatus.OPEN : SlotStatus.FULL,
           },
         });
-
-        return {
-          ok: true,
-          httpStatus: 200,
-          idempotent: false,
-          orderId: order.id,
-          invoiceNumber: order.invoice_number,
-          status: OrderStatus.CANCELLED,
-          entriesRecorded: 0,
-          message: `Pembayaran ${payload.transaction_status}; order dibatalkan dan slot layanan dilepas kembali.`,
-        };
       }
+
+      await tx.order.update({
+        where: { id: order.id },
+        data: { status: OrderStatus.CANCELLED },
+      });
+
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId: order.id,
+          fromStatus: order.status,
+          toStatus: OrderStatus.CANCELLED,
+          changedById: null,
+          note: `Pembayaran Midtrans berstatus ${payload.transaction_status} (tx: ${payload.transaction_id}). Slot layanan dilepas kembali.`,
+        },
+      });
+
+      return respond(
+        `Pembayaran ${payload.transaction_status}; order dibatalkan dan slot layanan dilepas kembali.`,
+        { status: OrderStatus.CANCELLED }
+      );
     }
 
-    return {
-      ok: true,
-      httpStatus: 200,
-      idempotent: true,
-      orderId: order.id,
-      invoiceNumber: order.invoice_number,
-      status: order.status,
-      entriesRecorded: 0,
-      message: `Notifikasi Midtrans berstatus ${payload.transaction_status} diterima tanpa perubahan status.`,
-    };
+    return respond(
+      `Notifikasi Midtrans berstatus ${payload.transaction_status} diterima tanpa perubahan status.`,
+      { idempotent: true }
+    );
   });
 }
 
 /**
  * Menghitung saldo kreator langsung dari agregasi `ledger_entries` (tanpa kolom wallet_balance).
  */
-export async function getCreatorLedgerBalance(userId: string) {
-  const [released, payouts] = await Promise.all([
-    prisma.ledgerEntry.aggregate({
-      where: {
-        userId,
-        accountType: LedgerAccountType.CREATOR_RELEASE,
-        direction: LedgerDirection.CREDIT,
+export async function getCreatorLedgerBalance(
+  userId: string,
+  db: Prisma.TransactionClient = prisma
+) {
+  const rows = await db.ledgerEntry.groupBy({
+    by: ["accountType", "direction"],
+    where: {
+      userId,
+      accountType: {
+        in: [LedgerAccountType.CREATOR_RELEASE, LedgerAccountType.PAYOUT],
       },
-      _sum: { amount: true },
-    }),
-    prisma.ledgerEntry.aggregate({
-      where: {
-        userId,
-        accountType: LedgerAccountType.PAYOUT,
-        direction: LedgerDirection.DEBIT,
-      },
-      _sum: { amount: true },
-    }),
-  ]);
+    },
+    _sum: { amount: true },
+  });
+  return computeCreatorBalance(
+    rows.map((row) => ({ ...row, amount: Number(row._sum.amount ?? 0) }))
+  );
+}
 
-  const totalReleased = Number(released._sum.amount ?? 0);
-  const totalPaidOut = Number(payouts._sum.amount ?? 0);
-
+/** PAYOUT DEBIT mengurangi saldo; PAYOUT CREDIT adalah pembalikan pencairan yang gagal. */
+export function computeCreatorBalance(
+  rows: Array<{
+    accountType: LedgerAccountType;
+    direction: LedgerDirection;
+    amount: number;
+  }>
+) {
+  let totalReleased = 0;
+  let totalPaidOut = 0;
+  for (const row of rows) {
+    if (row.accountType === LedgerAccountType.CREATOR_RELEASE) {
+      totalReleased +=
+        row.direction === LedgerDirection.CREDIT ? row.amount : -row.amount;
+    } else if (row.accountType === LedgerAccountType.PAYOUT) {
+      totalPaidOut +=
+        row.direction === LedgerDirection.DEBIT ? row.amount : -row.amount;
+    }
+  }
   return {
     totalReleased,
     totalPaidOut,
@@ -601,92 +647,110 @@ export async function getPlatformTaxableRevenueSummary() {
 
 /**
  * Mengambil rincian invoice & status pembayaran order (live DB bila terhubung,
- * atau data simulasi konsisten bila Supabase sedang dikesampingkan).
+ * atau data simulasi hanya bila DATABASE_URL kosong). `null` = order tidak ada.
  */
 export async function getOrderInvoiceSummary(
   orderIdOrInvoice: string
-): Promise<OrderInvoiceDTO> {
+): Promise<OrderInvoiceDTO | null> {
   const midtransReady = Boolean(process.env.MIDTRANS_SERVER_KEY?.trim());
 
   if (process.env.DATABASE_URL) {
-    try {
-      const order = await prisma.order.findFirst({
-        where: {
-          OR: [{ id: orderIdOrInvoice }, { invoiceNumber: orderIdOrInvoice }],
-        },
-        include: {
-          buyer: true,
-          service: true,
-          artist: { include: { user: true } },
-          license: true,
-          ledgerEntries: { orderBy: { createdAt: "asc" } },
-        },
-      });
+    const order = await prisma.order.findFirst({
+      where: {
+        OR: [{ id: orderIdOrInvoice }, { invoiceNumber: orderIdOrInvoice }],
+      },
+      include: {
+        buyer: true,
+        service: true,
+        artist: { include: { user: true } },
+        license: true,
+        ledgerEntries: { orderBy: { createdAt: "asc" } },
+      },
+    });
 
-      if (order) {
-        const licenseType: LicenseTier =
-          (order.license?.licenseType as LicenseTier | undefined) ?? "PERSONAL";
-        const brief = (order.structuredBrief as Record<string, unknown> | null) ?? {};
-        const paymentMethod: PaymentMethodEstimate =
-          brief.preferredPaymentMethod === "VIRTUAL_ACCOUNT" ||
-          brief.preferredPaymentMethod === "EWALLET"
-            ? brief.preferredPaymentMethod
-            : "QRIS";
+    if (order) {
+      const licenseType: LicenseTier =
+        (order.license?.licenseType as LicenseTier | undefined) ?? "PERSONAL";
+      const brief = (order.structuredBrief as Record<string, unknown> | null) ?? {};
+      const paymentMethod: PaymentMethodEstimate =
+        brief.preferredPaymentMethod === "VIRTUAL_ACCOUNT" ||
+        brief.preferredPaymentMethod === "EWALLET"
+          ? brief.preferredPaymentMethod
+          : "QRIS";
 
-        const basePrice = Math.round(Number(order.subtotalAmount));
-        const licenseFee = Math.round(Number(order.licenseFeeAmount));
-        const subtotalCommission = basePrice + licenseFee;
-        const buyerServiceFee = Math.round(Number(order.buyerServiceFee));
-        const creatorPlatformFee = Math.round(Number(order.creatorPlatformFee));
-        const paymentGatewayFee = Math.round(Number(order.paymentGatewayFee));
+      const basePrice = Math.round(Number(order.subtotalAmount));
+      const licenseFee = Math.round(Number(order.licenseFeeAmount));
+      const subtotalCommission = basePrice + licenseFee;
+      const buyerServiceFee = Math.round(Number(order.buyerServiceFee));
+      const creatorPlatformFee = Math.round(Number(order.creatorPlatformFee));
+      const paymentGatewayFee = Math.round(Number(order.paymentGatewayFee));
 
-        return {
-          orderId: order.id,
-          invoiceNumber: order.invoiceNumber,
-          status: order.status,
-          serviceTitle: order.service.title,
-          creatorHandle: order.artist.user.username,
-          creatorName: order.artist.user.fullName,
-          buyerName: order.buyer.fullName,
-          buyerEmail: order.buyer.email,
-          licenseType,
-          licenseLabel: LICENSE_META[licenseType].label,
-          paymentMethod,
-          basePrice,
-          licenseFee,
-          subtotalCommission,
-          buyerServiceFee,
-          creatorPlatformFee,
-          paymentGatewayFee,
-          totalBuyerPayable:
-            subtotalCommission + buyerServiceFee + paymentGatewayFee,
-          creatorNetPayout: Math.max(0, subtotalCommission - creatorPlatformFee),
-          platformNetRevenue: buyerServiceFee + creatorPlatformFee,
-          createdAtLabel: order.createdAt.toLocaleDateString("id-ID", {
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-          }),
-          isLiveDb: true,
-          isMidtransConfigured: midtransReady,
-          ledgerEntries: order.ledgerEntries.map((entry) => ({
-            id: entry.id,
-            accountType: entry.accountType,
-            direction: entry.direction,
-            amount: Math.round(Number(entry.amount)),
-            idempotencyKey: entry.idempotencyKey,
-            pgTransactionId: entry.pgTransactionId,
-            taxCategory: classifyLedgerAccount(entry.accountType),
-            description: entry.description ?? "",
-            createdAtLabel: entry.createdAt.toLocaleString("id-ID"),
-          })),
-        };
-      }
-    } catch {
-      // Fallback ke data simulasi lokal bila DB belum dimigrasi atau belum terhubung
+      return {
+        orderId: order.id,
+        invoiceNumber: order.invoiceNumber,
+        status: order.status,
+        serviceTitle: order.service.title,
+        creatorHandle: order.artist.user.username,
+        creatorName: order.artist.user.fullName,
+        creatorUserId: order.artist.userId,
+        buyerUserId: order.buyerId,
+        buyerName: order.buyer.fullName,
+        buyerEmail: order.buyer.email,
+        licenseType,
+        licenseLabel: LICENSE_META[licenseType].label,
+        paymentMethod,
+        basePrice,
+        licenseFee,
+        subtotalCommission,
+        buyerServiceFee,
+        creatorPlatformFee,
+        paymentGatewayFee,
+        totalBuyerPayable: subtotalCommission + buyerServiceFee + paymentGatewayFee,
+        creatorNetPayout: Math.max(0, subtotalCommission - creatorPlatformFee),
+        platformNetRevenue: buyerServiceFee + creatorPlatformFee,
+        createdAtLabel: order.createdAt.toLocaleDateString("id-ID", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        }),
+        isLiveDb: true,
+        isMidtransConfigured: midtransReady,
+        ledgerEntries: order.ledgerEntries.map((entry) => ({
+          id: entry.id,
+          accountType: entry.accountType,
+          direction: entry.direction,
+          amount: Math.round(Number(entry.amount)),
+          idempotencyKey: entry.idempotencyKey,
+          pgTransactionId: entry.pgTransactionId,
+          taxCategory: classifyLedgerAccount(entry.accountType),
+          description: entry.description ?? "",
+          createdAtLabel: entry.createdAt.toLocaleString("id-ID"),
+        })),
+      };
     }
+
+    return null;
   }
 
+  return buildDemoOrderInvoice(orderIdOrInvoice);
+}
+
+export function toClientOrderInvoice(invoice: OrderInvoiceDTO): ClientOrderInvoiceDTO {
+  const {
+    buyerEmail: _buyerEmail,
+    buyerUserId: _buyerUserId,
+    creatorUserId: _creatorUserId,
+    ...clientInvoice
+  } = invoice;
+  void _buyerEmail;
+  void _buyerUserId;
+  void _creatorUserId;
+  return clientInvoice;
+}
+
+/** Invoice contoh untuk mode simulasi tanpa database. */
+export function buildDemoOrderInvoice(orderIdOrInvoice: string): OrderInvoiceDTO {
+  const midtransReady = Boolean(process.env.MIDTRANS_SERVER_KEY?.trim());
   const normalizedInvoice = orderIdOrInvoice.toUpperCase().startsWith("KRY-")
     ? orderIdOrInvoice.toUpperCase()
     : `KRY-2026-${orderIdOrInvoice.slice(0, 6).toUpperCase() || "001"}`;
@@ -708,6 +772,8 @@ export async function getOrderInvoiceSummary(
     serviceTitle: "Ilustrasi Karakter Render Penuh & Pencahayaan Hangat",
     creatorHandle: "arasati",
     creatorName: "Arasati (Contoh Kreator)",
+    creatorUserId: "demo-artist-arasati",
+    buyerUserId: "demo-buyer-nadia",
     buyerName: "Nadia Pratama (Contoh Pembeli)",
     buyerEmail: "pembeli.contoh@kreiya.local",
     licenseType,

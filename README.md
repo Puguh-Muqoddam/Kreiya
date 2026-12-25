@@ -56,4 +56,6 @@ npm install
 npm run dev
 ```
 
+Jalankan tes alur uang (Postgres in-memory, tanpa kredensial) dengan `npm test`.
+
 Buka `http://localhost:3000` di peramban. Prototipe awal sebelum pembangunan ulang diarsipkan utuh pada branch Git `archive/prototype-v0`.

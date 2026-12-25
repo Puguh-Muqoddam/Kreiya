@@ -1,4 +1,5 @@
 import React from "react";
+import { notFound } from "next/navigation";
 import { CreatorProfileView } from "@/components/creator/CreatorProfileView";
 import { WireframeShell } from "@/components/glass/WireframeShell";
 import { getPublicCreatorProfile } from "@/lib/services/service";
@@ -12,6 +13,7 @@ export default async function CreatorProfilePage({
 }: CreatorProfilePageProps) {
   const { handle } = await params;
   const profile = await getPublicCreatorProfile(handle);
+  if (!profile) notFound();
 
   return (
     <WireframeShell

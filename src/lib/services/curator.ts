@@ -11,11 +11,7 @@ import {
   VerificationStatus,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { sendOrderLifecycleEmail } from "@/lib/notifications/email";
-import {
-  createMidtransIrisPayout,
-  isMidtransIrisConfigured,
-} from "@/lib/payment/iris";
+import { isMidtransIrisConfigured } from "@/lib/payment/iris";
 import {
   listB2BInquiries,
   listB2BInquiriesLive,
@@ -24,9 +20,11 @@ import {
 } from "@/lib/services/b2b";
 import {
   buildMilestoneReleaseEntries,
+  computeCreatorBalance,
   computeMilestoneReleaseSchedule,
   getPlatformTaxableRevenueSummary,
 } from "@/lib/services/ledger";
+import { recordCreatorPayout } from "@/lib/services/payout";
 import type { CuratorActionInput } from "@/lib/validators/curator";
 
 export interface VerificationQueueItem {
@@ -137,191 +135,166 @@ export function generateBadgeSerialNumber(year: number = new Date().getFullYear(
 
 export async function getCuratorWorkbenchData(): Promise<CuratorWorkbenchDTO> {
   if (process.env.DATABASE_URL?.trim()) {
-    try {
-      const [artists, reports, disputedOrders, artistUsers, taxSummaryRaw] =
-        await Promise.all([
-          prisma.artistProfile.findMany({
-            where: {
-              verificationStatus: {
-                in: [VerificationStatus.PENDING, VerificationStatus.UNVERIFIED],
-              },
+    const [artists, reports, disputedOrders, artistUsers, taxSummaryRaw] =
+      await Promise.all([
+        prisma.artistProfile.findMany({
+          where: {
+            verificationStatus: {
+              in: [VerificationStatus.PENDING, VerificationStatus.UNVERIFIED],
             },
-            include: { user: true },
-            orderBy: { createdAt: "asc" },
-            take: 25,
-          }),
-          prisma.report.findMany({
-            include: {
-              reporter: { select: { fullName: true } },
-              order: { select: { invoiceNumber: true } },
-            },
-            orderBy: { createdAt: "desc" },
-            take: 25,
-          }),
-          prisma.order.findMany({
-            where: { status: OrderStatus.DISPUTED },
-            include: {
-              buyer: { select: { fullName: true } },
-              artist: { include: { user: { select: { username: true } } } },
-              service: { select: { title: true } },
-              milestones: { orderBy: { sequenceOrder: "asc" } },
-              statusHistory: { orderBy: { createdAt: "desc" }, take: 1 },
-            },
-            orderBy: { updatedAt: "desc" },
-            take: 25,
-          }),
-          prisma.artistProfile.findMany({
-            include: { user: { select: { id: true, fullName: true, username: true } } },
-            take: 30,
-          }),
-          getPlatformTaxableRevenueSummary(),
-        ]);
-
-      const ledgerGrouped = await prisma.ledgerEntry.groupBy({
-        by: ["userId", "accountType", "direction"],
-        where: {
-          userId: { in: artistUsers.map((a) => a.userId) },
-          accountType: {
-            in: [LedgerAccountType.CREATOR_RELEASE, LedgerAccountType.PAYOUT],
           },
+          include: { user: true },
+          orderBy: { createdAt: "asc" },
+          take: 25,
+        }),
+        prisma.report.findMany({
+          include: {
+            reporter: { select: { fullName: true } },
+            order: { select: { invoiceNumber: true } },
+          },
+          orderBy: { createdAt: "desc" },
+          take: 25,
+        }),
+        prisma.order.findMany({
+          where: { status: OrderStatus.DISPUTED },
+          include: {
+            buyer: { select: { fullName: true } },
+            artist: { include: { user: { select: { username: true } } } },
+            service: { select: { title: true } },
+            milestones: { orderBy: { sequenceOrder: "asc" } },
+            statusHistory: { orderBy: { createdAt: "desc" }, take: 1 },
+          },
+          orderBy: { updatedAt: "desc" },
+          take: 25,
+        }),
+        prisma.artistProfile.findMany({
+          include: { user: { select: { id: true, fullName: true, username: true } } },
+          take: 30,
+        }),
+        getPlatformTaxableRevenueSummary(),
+      ]);
+
+    const ledgerGrouped = await prisma.ledgerEntry.groupBy({
+      by: ["userId", "accountType", "direction"],
+      where: {
+        userId: { in: artistUsers.map((a) => a.userId) },
+        accountType: {
+          in: [LedgerAccountType.CREATOR_RELEASE, LedgerAccountType.PAYOUT],
         },
-        _sum: { amount: true },
-      });
+      },
+      _sum: { amount: true },
+    });
 
-      const balanceMap = new Map<
-        string,
-        { released: number; paidOut: number }
-      >();
-      for (const row of ledgerGrouped) {
-        if (!row.userId) continue;
-        const curr = balanceMap.get(row.userId) ?? { released: 0, paidOut: 0 };
-        const amt = Math.round(Number(row._sum.amount ?? 0));
-        if (
-          row.accountType === LedgerAccountType.CREATOR_RELEASE &&
-          row.direction === LedgerDirection.CREDIT
-        ) {
-          curr.released += amt;
-        } else if (
-          row.accountType === LedgerAccountType.PAYOUT &&
-          row.direction === LedgerDirection.DEBIT
-        ) {
-          curr.paidOut += amt;
-        }
-        balanceMap.set(row.userId, curr);
-      }
-
-      return {
-        isLiveDb: true,
-        isIrisConfigured: isMidtransIrisConfigured(),
-        verificationQueue: artists.map((a) => ({
-          artistProfileId: a.id,
-          userId: a.userId,
-          fullName: a.user.fullName,
-          handle: a.user.username,
-          culturalSpecialty: a.culturalSpecialty ?? "Ilustrasi Kontemporer",
-          bio: a.bio ?? "Menunggu pemeriksaan portofolio dan bukti proses.",
-          verificationStatus: a.verificationStatus,
-          badgeSerialNumber: a.badgeSerialNumber,
-          sampleProofKey: `proof-of-process/onboarding/${a.user.username}/lapisan-kerja.psd`,
-          submittedAtLabel: a.createdAt.toLocaleDateString("id-ID", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          }),
-        })),
-        reportQueue: reports.map((r) => ({
-          id: r.id,
-          orderId: r.orderId,
-          invoiceNumber: r.order?.invoiceNumber ?? null,
-          reporterName: r.reporter.fullName,
-          reason: r.reason,
-          details: r.details,
-          evidenceUrl: r.evidenceUrl,
-          status: r.status,
-          resolutionNote: r.resolutionNote,
-          createdAtLabel: r.createdAt.toLocaleDateString("id-ID", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          }),
-        })),
-        disputeQueue: disputedOrders.map((o) => {
-          const subtotal = Math.round(
-            Number(o.subtotalAmount) + Number(o.licenseFeeAmount)
+    return {
+      isLiveDb: true,
+      isIrisConfigured: isMidtransIrisConfigured(),
+      verificationQueue: artists.map((a) => ({
+        artistProfileId: a.id,
+        userId: a.userId,
+        fullName: a.user.fullName,
+        handle: a.user.username,
+        culturalSpecialty: a.culturalSpecialty ?? "Ilustrasi Kontemporer",
+        bio: a.bio ?? "Menunggu pemeriksaan portofolio dan bukti proses.",
+        verificationStatus: a.verificationStatus,
+        badgeSerialNumber: a.badgeSerialNumber,
+        sampleProofKey: `proof-of-process/onboarding/${a.user.username}/lapisan-kerja.psd`,
+        submittedAtLabel: a.createdAt.toLocaleDateString("id-ID", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }),
+      })),
+      reportQueue: reports.map((r) => ({
+        id: r.id,
+        orderId: r.orderId,
+        invoiceNumber: r.order?.invoiceNumber ?? null,
+        reporterName: r.reporter.fullName,
+        reason: r.reason,
+        details: r.details,
+        evidenceUrl: r.evidenceUrl,
+        status: r.status,
+        resolutionNote: r.resolutionNote,
+        createdAtLabel: r.createdAt.toLocaleDateString("id-ID", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }),
+      })),
+      disputeQueue: disputedOrders.map((o) => {
+        const subtotal = Math.round(
+          Number(o.subtotalAmount) + Number(o.licenseFeeAmount)
+        );
+        const fee = Math.round(Number(o.creatorPlatformFee));
+        const ms = o.milestones.map((m) => ({
+          sequenceOrder: m.sequenceOrder,
+          releasePercentage: Number(m.releasePercentage),
+          status: m.status,
+        }));
+        const refundable = computeUnapprovedRefundAmount({
+          subtotalCommission: subtotal,
+          totalCreatorPlatformFee: fee,
+          milestones: ms,
+        });
+        const schedule = computeMilestoneReleaseSchedule({
+          subtotalCommission: subtotal,
+          totalCreatorPlatformFee: fee,
+          milestones: ms,
+        });
+        const remainingNet = ms
+          .filter((m) => m.status !== MilestoneStatus.APPROVED)
+          .reduce(
+            (sum, m) =>
+              sum +
+              (schedule.find((s) => s.sequenceOrder === m.sequenceOrder)
+                ?.creatorNetRelease ?? 0),
+            0
           );
-          const fee = Math.round(Number(o.creatorPlatformFee));
-          const ms = o.milestones.map((m) => ({
-            sequenceOrder: m.sequenceOrder,
-            releasePercentage: Number(m.releasePercentage),
-            status: m.status,
-          }));
-          const refundable = computeUnapprovedRefundAmount({
-            subtotalCommission: subtotal,
-            totalCreatorPlatformFee: fee,
-            milestones: ms,
-          });
-          const schedule = computeMilestoneReleaseSchedule({
-            subtotalCommission: subtotal,
-            totalCreatorPlatformFee: fee,
-            milestones: ms,
-          });
-          const remainingNet = ms
-            .filter((m) => m.status !== MilestoneStatus.APPROVED)
-            .reduce(
-              (sum, m) =>
-                sum +
-                (schedule.find((s) => s.sequenceOrder === m.sequenceOrder)
-                  ?.creatorNetRelease ?? 0),
-              0
-            );
-          const approvedCount = ms.filter(
-            (m) => m.status === MilestoneStatus.APPROVED
-          ).length;
+        const approvedCount = ms.filter(
+          (m) => m.status === MilestoneStatus.APPROVED
+        ).length;
 
-          return {
-            orderId: o.id,
-            invoiceNumber: o.invoiceNumber,
-            serviceTitle: o.service.title,
-            creatorHandle: o.artist.user.username,
-            buyerName: o.buyer.fullName,
-            subtotalCommission: subtotal,
-            creatorPlatformFee: fee,
-            approvedMilestonesCount: approvedCount,
-            antiGhostingLocked: ms.some(
-              (m) =>
-                m.sequenceOrder === 1 && m.status === MilestoneStatus.APPROVED
-            ),
-            refundableUnapprovedAmount: refundable,
-            remainingCreatorNetAmount: remainingNet,
-            status: o.status,
-            disputeSummary:
-              o.statusHistory[0]?.note ?? "Sengketa dibuka untuk mediasi kurator.",
-          };
-        }),
-        payoutQueue: artistUsers.map((a) => {
-          const bal = balanceMap.get(a.userId) ?? { released: 0, paidOut: 0 };
-          return {
-            creatorUserId: a.userId,
-            creatorName: a.user.fullName,
-            creatorHandle: a.user.username,
-            totalReleased: bal.released,
-            totalPaidOut: bal.paidOut,
-            availableBalance: Math.max(0, bal.released - bal.paidOut),
-          };
-        }),
-        b2bQueue: await listB2BInquiriesLive(),
-        taxSummary: {
-          escrowHoldTotal: taxSummaryRaw.passThrough.escrowHoldTotal,
-          creatorReleaseTotal: taxSummaryRaw.passThrough.creatorReleaseTotal,
-          refundTotal: taxSummaryRaw.passThrough.refundTotal,
-          pgMdrPassThroughTotal: taxSummaryRaw.passThrough.pgMdrPassThroughTotal,
-          activeEscrowLiability: taxSummaryRaw.passThrough.activeEscrowLiability,
-          platformTaxableRevenue: taxSummaryRaw.platformTaxableRevenue,
-        },
-      };
-    } catch {
-      // Fallback ke data simulasi lokal bila DB belum dimigrasi
-    }
+        return {
+          orderId: o.id,
+          invoiceNumber: o.invoiceNumber,
+          serviceTitle: o.service.title,
+          creatorHandle: o.artist.user.username,
+          buyerName: o.buyer.fullName,
+          subtotalCommission: subtotal,
+          creatorPlatformFee: fee,
+          approvedMilestonesCount: approvedCount,
+          antiGhostingLocked: ms.some(
+            (m) => m.sequenceOrder === 1 && m.status === MilestoneStatus.APPROVED
+          ),
+          refundableUnapprovedAmount: refundable,
+          remainingCreatorNetAmount: remainingNet,
+          status: o.status,
+          disputeSummary:
+            o.statusHistory[0]?.note ?? "Sengketa dibuka untuk mediasi kurator.",
+        };
+      }),
+      payoutQueue: artistUsers.map((a) => {
+        const balance = computeCreatorBalance(
+          ledgerGrouped
+            .filter((row) => row.userId === a.userId)
+            .map((row) => ({ ...row, amount: Number(row._sum.amount ?? 0) }))
+        );
+        return {
+          creatorUserId: a.userId,
+          creatorName: a.user.fullName,
+          creatorHandle: a.user.username,
+          ...balance,
+        };
+      }),
+      b2bQueue: await listB2BInquiriesLive(),
+      taxSummary: {
+        escrowHoldTotal: taxSummaryRaw.passThrough.escrowHoldTotal,
+        creatorReleaseTotal: taxSummaryRaw.passThrough.creatorReleaseTotal,
+        refundTotal: taxSummaryRaw.passThrough.refundTotal,
+        pgMdrPassThroughTotal: taxSummaryRaw.passThrough.pgMdrPassThroughTotal,
+        activeEscrowLiability: taxSummaryRaw.passThrough.activeEscrowLiability,
+        platformTaxableRevenue: taxSummaryRaw.platformTaxableRevenue,
+      },
+    };
   }
 
   return buildDemoCuratorWorkbench();
@@ -729,157 +702,5 @@ export async function executeCuratorActionLive(params: {
     };
   }
 
-  // RECORD_PAYOUT (Penarikan Dana Manual Admin -> Append-Only PAYOUT DEBIT)
-  const payoutRes = await prisma.$transaction(async (tx) => {
-    const lockedUsers = await tx.$queryRaw<
-      Array<{ id: string; full_name: string; email: string }>
-    >(
-      Prisma.sql`SELECT id, full_name, email FROM users WHERE id = ${input.creatorUserId} FOR UPDATE`
-    );
-
-    const userRow = lockedUsers[0];
-    if (!userRow) {
-      return {
-        ok: false as const,
-        httpStatus: 404 as const,
-        error: "Akun kreator tidak ditemukan.",
-      };
-    }
-
-    const [released, payouts] = await Promise.all([
-      tx.ledgerEntry.aggregate({
-        where: {
-          userId: userRow.id,
-          accountType: LedgerAccountType.CREATOR_RELEASE,
-          direction: LedgerDirection.CREDIT,
-        },
-        _sum: { amount: true },
-      }),
-      tx.ledgerEntry.aggregate({
-        where: {
-          userId: userRow.id,
-          accountType: LedgerAccountType.PAYOUT,
-          direction: LedgerDirection.DEBIT,
-        },
-        _sum: { amount: true },
-      }),
-    ]);
-
-    const available = Math.max(
-      0,
-      Math.round(Number(released._sum.amount ?? 0)) -
-        Math.round(Number(payouts._sum.amount ?? 0))
-    );
-
-    const safeRef = input.bankReference
-      .toUpperCase()
-      .replace(/[^A-Z0-9_-]/g, "");
-    const idempotencyKey = `payout:manual:${userRow.id}:${safeRef}`;
-
-    const existing = await tx.ledgerEntry.findUnique({
-      where: { idempotencyKey },
-      select: { id: true },
-    });
-    if (existing) {
-      return {
-        ok: true as const,
-        idempotent: true,
-        userRow,
-        remainingBalance: available,
-        idempotencyKey,
-      };
-    }
-
-    if (input.amountIdr > available) {
-      return {
-        ok: false as const,
-        httpStatus: 409 as const,
-        error: `Nominal penarikan (Rp${input.amountIdr.toLocaleString("id-ID")}) melebihi saldo kreator tersedia di ledger (Rp${available.toLocaleString("id-ID")}).`,
-      };
-    }
-
-    let effectiveChannel = input.payoutChannel ?? "MANUAL_ADMIN_TRANSFER";
-    let effectiveReference = input.bankReference;
-
-    if (
-      effectiveChannel === "MIDTRANS_IRIS" &&
-      input.beneficiaryBank &&
-      input.beneficiaryAccount &&
-      input.beneficiaryName
-    ) {
-      const irisRes = await createMidtransIrisPayout({
-        beneficiaryName: input.beneficiaryName,
-        beneficiaryAccount: input.beneficiaryAccount,
-        beneficiaryBank: input.beneficiaryBank,
-        beneficiaryEmail: userRow.email,
-        amountIdr: input.amountIdr,
-        notes: input.note || `Payout Kreiya ${input.bankReference}`,
-        idempotencyKey,
-      });
-
-      if (irisRes.ok) {
-        effectiveReference = irisRes.referenceNo;
-      } else if (!irisRes.configured) {
-        effectiveChannel = "MANUAL_ADMIN_TRANSFER";
-      } else {
-        return {
-          ok: false as const,
-          httpStatus: 409 as const,
-          error: irisRes.error,
-        };
-      }
-    }
-
-    await tx.ledgerEntry.create({
-      data: {
-        userId: userRow.id,
-        accountType: LedgerAccountType.PAYOUT,
-        direction: LedgerDirection.DEBIT,
-        amount: input.amountIdr,
-        currency: "IDR",
-        idempotencyKey,
-        pgTransactionId: effectiveReference,
-        description: `Penarikan dana (${effectiveChannel === "MIDTRANS_IRIS" ? "Midtrans Iris" : "Transfer Manual Admin"}) ke rekening kreator (Ref: ${effectiveReference}). ${input.note}`.trim(),
-        metadata: {
-          taxCategory: "PASS_THROUGH",
-          processedById: curatorUserId,
-          channel: effectiveChannel,
-          beneficiaryBank: input.beneficiaryBank ?? null,
-        },
-      },
-    });
-
-    return {
-      ok: true as const,
-      idempotent: false,
-      userRow,
-      remainingBalance: available - input.amountIdr,
-      idempotencyKey,
-    };
-  });
-
-  if (!payoutRes.ok) return payoutRes;
-
-  await sendOrderLifecycleEmail({
-    to: payoutRes.userRow.email,
-    recipientName: payoutRes.userRow.full_name,
-    invoiceNumber: input.bankReference,
-    event: "MILESTONE_APPROVED",
-    summary: `Penarikan dana sebesar Rp${input.amountIdr.toLocaleString("id-ID")} telah dicatat dan ditransfer manual (Ref: ${input.bankReference}).`,
-    actionUrl: "/studio",
-  });
-
-  return {
-    ok: true,
-    mode: "live_db",
-    message: payoutRes.idempotent
-      ? `Referensi payout ${input.bankReference} sudah tercatat sebelumnya (idempoten).`
-      : `Payout manual Rp${input.amountIdr.toLocaleString("id-ID")} tercatat di ledger (Ref: ${input.bankReference}).`,
-    data: {
-      creatorUserId: input.creatorUserId,
-      amountIdr: input.amountIdr,
-      remainingBalance: payoutRes.remainingBalance,
-      idempotencyKey: payoutRes.idempotencyKey,
-    },
-  };
+  return recordCreatorPayout({ curatorUserId, input });
 }

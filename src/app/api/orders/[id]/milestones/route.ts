@@ -10,10 +10,11 @@ import { getAppUserByAuthId } from "@/lib/services/auth";
 import { buildMilestoneReleaseEntries } from "@/lib/services/ledger";
 import {
   computeProofExpiryDate,
-  getOrderWorkspace,
+  buildLocalDemoWorkspace,
   reviewMilestoneDeliverable,
   submitMilestoneDeliverable,
 } from "@/lib/services/milestone";
+import { verifyUploadedProof } from "@/lib/services/proof";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { milestoneActionPayloadSchema } from "@/lib/validators/milestone";
 
@@ -92,6 +93,20 @@ export async function POST(
       );
     }
 
+    if (payload.action === "SUBMIT" && payload.proofOfProcessKey) {
+      const proof = await verifyUploadedProof({
+        orderIdOrInvoice: payload.orderId,
+        actorUserId: appUser.id,
+        objectKey: payload.proofOfProcessKey,
+      });
+      if (!proof.ok) {
+        return NextResponse.json(
+          { ok: false, error: proof.error },
+          { status: proof.httpStatus }
+        );
+      }
+    }
+
     const result =
       payload.action === "SUBMIT"
         ? await submitMilestoneDeliverable({
@@ -115,7 +130,7 @@ export async function POST(
 
   // Mode simulasi lokal saat Supabase dikesampingkan:
   // tetap menjalankan validasi Zod, kalkulasi ledger murni, dan helper email lokal.
-  const workspace = await getOrderWorkspace(routeOrderId);
+  const workspace = buildLocalDemoWorkspace(routeOrderId);
   const targetMilestone =
     workspace.milestones.find(
       (m) =>

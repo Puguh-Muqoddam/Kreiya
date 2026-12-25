@@ -26,3 +26,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
    - Endpoint webhook Midtrans (`/api/webhooks/midtrans`) wajib memverifikasi *SHA-512 signature* dan bersifat idempoten.
    - Set header `X-Robots-Tag: noai, noimageai` untuk aset karya/portofolio, serta terapkan TTL 30 hari pada file bukti proses di bucket private R2 sesuai UU PDP No. 27 Tahun 2022.
 5. **Verifikasi Wajib**: Jalankan `npm run typecheck` setiap selesai mengubah kode TypeScript, dan jalankan `npm run build` sebelum menutup setiap sprint.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

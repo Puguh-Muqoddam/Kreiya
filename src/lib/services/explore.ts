@@ -265,50 +265,42 @@ export async function getInitialExploreServices(): Promise<{
   isLiveDb: boolean;
 }> {
   if (process.env.DATABASE_URL) {
-    try {
-      const rows = await prisma.service.findMany({
-        where: { isPublished: true },
-        include: {
-          category: true,
-          artist: { include: { user: true } },
-        },
-        orderBy: { createdAt: "desc" },
-        take: 48,
-      });
+    const rows = await prisma.service.findMany({
+      where: { isPublished: true },
+      include: {
+        category: true,
+        artist: { include: { user: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 48,
+    });
 
-      if (rows.length > 0) {
+    return {
+      isLiveDb: true,
+      items: rows.map((r) => {
+        const mult = (r.commercialMultipliers as Record<string, number> | null) ?? {};
         return {
-          isLiveDb: true,
-          items: rows.map((r) => {
-            const mult =
-              (r.commercialMultipliers as Record<string, number> | null) ?? {};
-            return {
-              id: r.id,
-              slug: r.slug,
-              title: r.title,
-              creatorHandle: r.artist.user.username,
-              creatorName: r.artist.user.fullName,
-              creatorInitials: r.artist.user.username.slice(0, 2).toUpperCase(),
-              creatorVerified:
-                r.artist.verificationStatus === "KREIYA_VERIFIED",
-              categorySlug: r.category.slug,
-              categoryName: r.category.name,
-              basePrice: Number(r.basePrice),
-              commercialExtra: Number(mult.commercial ?? 250_000),
-              exclusiveExtra: Number(mult.exclusive ?? 1_200_000),
-              slotStatus: r.slotStatus,
-              openSlots: Math.max(0, r.maxSlots - r.activeSlots),
-              deliveryDays: r.deliveryDaysEstimate,
-              maxRevisions: r.maxRevisions,
-              tags: r.tags,
-              artVariant: "rose-alchemist",
-            };
-          }),
+          id: r.id,
+          slug: r.slug,
+          title: r.title,
+          creatorHandle: r.artist.user.username,
+          creatorName: r.artist.user.fullName,
+          creatorInitials: r.artist.user.username.slice(0, 2).toUpperCase(),
+          creatorVerified: r.artist.verificationStatus === "KREIYA_VERIFIED",
+          categorySlug: r.category.slug,
+          categoryName: r.category.name,
+          basePrice: Number(r.basePrice),
+          commercialExtra: Number(mult.commercial ?? 250_000),
+          exclusiveExtra: Number(mult.exclusive ?? 1_200_000),
+          slotStatus: r.slotStatus,
+          openSlots: Math.max(0, r.maxSlots - r.activeSlots),
+          deliveryDays: r.deliveryDaysEstimate,
+          maxRevisions: r.maxRevisions,
+          tags: r.tags,
+          artVariant: "rose-alchemist",
         };
-      }
-    } catch {
-      // Graceful fallback saat DB belum dimigrasi
-    }
+      }),
+    };
   }
 
   return {

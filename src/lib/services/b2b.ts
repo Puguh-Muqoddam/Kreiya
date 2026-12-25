@@ -93,16 +93,13 @@ export function listB2BInquiries(): B2BInquiryDTO[] {
 
 export async function listB2BInquiriesLive(): Promise<B2BInquiryDTO[]> {
   if (process.env.DATABASE_URL?.trim()) {
-    try {
-      const rows = await prisma.b2BInquiry.findMany({
-        orderBy: { createdAt: "desc" },
-        take: 40,
-      });
-      return rows.map(mapDbB2BInquiryToDTO);
-    } catch {
-      // Fallback ke antrean lokal bila DB belum dimigrasi
-    }
+    const rows = await prisma.b2BInquiry.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 40,
+    });
+    return rows.map(mapDbB2BInquiryToDTO);
   }
+
   return listB2BInquiries();
 }
 
@@ -142,33 +139,28 @@ export async function createB2BManagedInquiry(input: CreateB2BInquiryInput) {
   let persistenceMode: "live_db" | "local_preview" = "local_preview";
 
   if (process.env.DATABASE_URL?.trim()) {
-    try {
-      const dbRow = await prisma.b2BInquiry.create({
-        data: {
-          ticketNumber,
-          organizationName: input.organizationName,
-          organizationType: input.organizationType,
-          contactName: input.contactName,
-          contactEmail: input.contactEmail,
-          contactPhone: input.contactPhone || null,
-          assetType: input.assetType,
-          assetCount: estimate.assetCount,
-          licenseType: input.licenseType,
-          targetDeadlineDays: input.targetDeadlineDays,
-          needNda: input.needNda,
-          projectBrief: input.projectBrief,
-          creatorEscrowPoolIdr: estimate.creatorEscrowPoolIdr,
-          b2bManagedMarginIdr: estimate.b2bManagedMarginIdr,
-          estimatedTotalContractIdr: estimate.estimatedTotalContractIdr,
-          status: "NEW_INQUIRY",
-        },
-      });
-      created = mapDbB2BInquiryToDTO(dbRow);
-      persistenceMode = "live_db";
-    } catch {
-      const store = getInMemoryB2BStore();
-      store.unshift(created);
-    }
+    const dbRow = await prisma.b2BInquiry.create({
+      data: {
+        ticketNumber,
+        organizationName: input.organizationName,
+        organizationType: input.organizationType,
+        contactName: input.contactName,
+        contactEmail: input.contactEmail,
+        contactPhone: input.contactPhone || null,
+        assetType: input.assetType,
+        assetCount: estimate.assetCount,
+        licenseType: input.licenseType,
+        targetDeadlineDays: input.targetDeadlineDays,
+        needNda: input.needNda,
+        projectBrief: input.projectBrief,
+        creatorEscrowPoolIdr: estimate.creatorEscrowPoolIdr,
+        b2bManagedMarginIdr: estimate.b2bManagedMarginIdr,
+        estimatedTotalContractIdr: estimate.estimatedTotalContractIdr,
+        status: "NEW_INQUIRY",
+      },
+    });
+    created = mapDbB2BInquiryToDTO(dbRow);
+    persistenceMode = "live_db";
   } else {
     const store = getInMemoryB2BStore();
     store.unshift(created);
@@ -233,44 +225,37 @@ export async function triageB2BInquiryLive(params: {
   curatorNote: string;
 }) {
   if (process.env.DATABASE_URL?.trim()) {
-    try {
-      const existing = await prisma.b2BInquiry.findFirst({
-        where: {
-          OR: [
-            { id: params.inquiryId },
-            { ticketNumber: params.inquiryId },
-          ],
-        },
-      });
+    const existing = await prisma.b2BInquiry.findFirst({
+      where: {
+        OR: [{ id: params.inquiryId }, { ticketNumber: params.inquiryId }],
+      },
+    });
 
-      if (!existing) {
-        return {
-          ok: false as const,
-          error: "Permintaan proyek B2B tidak ditemukan di database.",
-        };
-      }
-
-      const normalizedHandle =
-        params.assignedCreatorHandle?.trim().replace(/^@+/, "") ||
-        existing.assignedCreatorHandle;
-
-      const updated = await prisma.b2BInquiry.update({
-        where: { id: existing.id },
-        data: {
-          status: params.status,
-          assignedCreatorHandle: normalizedHandle,
-          curatorNote: params.curatorNote,
-        },
-      });
-
+    if (!existing) {
       return {
-        ok: true as const,
-        inquiry: mapDbB2BInquiryToDTO(updated),
-        message: `Status proyek ${updated.ticketNumber} diperbarui menjadi ${params.status}.`,
+        ok: false as const,
+        error: "Permintaan proyek B2B tidak ditemukan di database.",
       };
-    } catch {
-      // Fallback ke store lokal bila tabel belum dimigrasi
     }
+
+    const normalizedHandle =
+      params.assignedCreatorHandle?.trim().replace(/^@+/, "") ||
+      existing.assignedCreatorHandle;
+
+    const updated = await prisma.b2BInquiry.update({
+      where: { id: existing.id },
+      data: {
+        status: params.status,
+        assignedCreatorHandle: normalizedHandle,
+        curatorNote: params.curatorNote,
+      },
+    });
+
+    return {
+      ok: true as const,
+      inquiry: mapDbB2BInquiryToDTO(updated),
+      message: `Status proyek ${updated.ticketNumber} diperbarui menjadi ${params.status}.`,
+    };
   }
 
   return triageB2BInquiryLocal(params);

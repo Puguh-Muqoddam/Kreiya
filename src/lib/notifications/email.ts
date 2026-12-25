@@ -3,7 +3,9 @@ export type OrderEmailEvent =
   | "MILESTONE_APPROVED"
   | "MILESTONE_REVISION_REQUESTED"
   | "ORDER_COMPLETED"
-  | "NEW_ORDER_MESSAGE";
+  | "NEW_ORDER_MESSAGE"
+  | "DISPUTE_OPENED"
+  | "PAYOUT_UPDATE";
 
 export interface SendOrderEmailParams {
   to: string;
@@ -28,6 +30,8 @@ const EVENT_SUBJECT_MAP: Record<OrderEmailEvent, string> = {
   MILESTONE_REVISION_REQUESTED: "Permintaan revisi milestone diterima",
   ORDER_COMPLETED: "Komisi selesai dan siap penerbitan lisensi",
   NEW_ORDER_MESSAGE: "Pesan baru di workspace order",
+  DISPUTE_OPENED: "Mediasi kurator dibuka",
+  PAYOUT_UPDATE: "Pembaruan penarikan dana",
 };
 
 function escapeHtml(text: string): string {

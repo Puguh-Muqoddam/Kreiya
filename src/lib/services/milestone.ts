@@ -204,12 +204,12 @@ function formatDateTimeId(date: Date): string {
 
 /**
  * Mengambil seluruh data workspace order (milestones, append-only ledger,
- * riwayat status, kuota revisi, dan chat). Otomatis fallback ke simulasi
- * lokal konsisten saat Supabase belum dikonfigurasi.
+ * riwayat status, kuota revisi, dan chat). Data simulasi hanya dipakai saat
+ * DATABASE_URL kosong; pada DB live, galat diteruskan dan order yang tidak ada = null.
  */
 export async function getOrderWorkspace(
   orderIdOrInvoice: string
-): Promise<OrderWorkspaceDTO> {
+): Promise<OrderWorkspaceDTO | null> {
   const isR2Ready = Boolean(
     process.env.R2_ACCOUNT_ID &&
       process.env.R2_ACCESS_KEY_ID &&
@@ -222,143 +222,133 @@ export async function getOrderWorkspace(
   );
 
   if (process.env.DATABASE_URL) {
-    try {
-      const order = await prisma.order.findFirst({
-        where: {
-          OR: [{ id: orderIdOrInvoice }, { invoiceNumber: orderIdOrInvoice }],
+    const order = await prisma.order.findFirst({
+      where: {
+        OR: [{ id: orderIdOrInvoice }, { invoiceNumber: orderIdOrInvoice }],
+      },
+      include: {
+        buyer: true,
+        service: true,
+        artist: { include: { user: true } },
+        license: true,
+        milestones: { orderBy: { sequenceOrder: "asc" } },
+        ledgerEntries: { orderBy: { createdAt: "asc" } },
+        statusHistory: { orderBy: { createdAt: "asc" } },
+        messages: {
+          orderBy: { createdAt: "asc" },
+          include: { sender: true },
         },
-        include: {
-          buyer: true,
-          service: true,
-          artist: { include: { user: true } },
-          license: true,
-          milestones: { orderBy: { sequenceOrder: "asc" } },
-          ledgerEntries: { orderBy: { createdAt: "asc" } },
-          statusHistory: { orderBy: { createdAt: "asc" } },
-          messages: {
-            orderBy: { createdAt: "asc" },
-            include: { sender: true },
-          },
-        },
+      },
+    });
+
+    if (order) {
+      const brief = (order.structuredBrief as Record<string, unknown> | null) ?? {};
+      const licenseType: LicenseTier =
+        (order.license?.licenseType as LicenseTier | undefined) ?? "PERSONAL";
+      const basePrice = Math.round(Number(order.subtotalAmount));
+      const licenseFee = Math.round(Number(order.licenseFeeAmount));
+      const subtotalCommission = basePrice + licenseFee;
+      const creatorPlatformFee = Math.round(Number(order.creatorPlatformFee));
+
+      const schedule = computeMilestoneReleaseSchedule({
+        subtotalCommission,
+        totalCreatorPlatformFee: creatorPlatformFee,
+        milestones: order.milestones.map((m) => ({
+          sequenceOrder: m.sequenceOrder,
+          releasePercentage: Number(m.releasePercentage),
+        })),
       });
 
-      if (order) {
-        const brief =
-          (order.structuredBrief as Record<string, unknown> | null) ?? {};
-        const licenseType: LicenseTier =
-          (order.license?.licenseType as LicenseTier | undefined) ?? "PERSONAL";
-        const basePrice = Math.round(Number(order.subtotalAmount));
-        const licenseFee = Math.round(Number(order.licenseFeeAmount));
-        const subtotalCommission = basePrice + licenseFee;
-        const creatorPlatformFee = Math.round(Number(order.creatorPlatformFee));
+      const usedRevisions = order.statusHistory.filter((h) =>
+        (h.note ?? "").startsWith(REVISION_HISTORY_PREFIX)
+      ).length;
 
-        const schedule = computeMilestoneReleaseSchedule({
-          subtotalCommission,
-          totalCreatorPlatformFee: creatorPlatformFee,
-          milestones: order.milestones.map((m) => ({
+      const m1 = order.milestones.find((m) => m.sequenceOrder === 1);
+
+      return {
+        orderId: order.id,
+        invoiceNumber: order.invoiceNumber,
+        status: order.status,
+        serviceId: order.serviceId,
+        serviceTitle: order.service.title,
+        projectTitle:
+          typeof brief.projectTitle === "string" && brief.projectTitle.trim()
+            ? brief.projectTitle
+            : order.service.title,
+        characterSummary:
+          typeof brief.characterSummary === "string" ? brief.characterSummary : "",
+        creatorUserId: order.artist.user.id,
+        creatorHandle: order.artist.user.username,
+        creatorName: order.artist.user.fullName,
+        creatorEmail: order.artist.user.email,
+        buyerUserId: order.buyer.id,
+        buyerName: order.buyer.fullName,
+        buyerEmail: order.buyer.email,
+        licenseType,
+        licenseLabel: LICENSE_META[licenseType].label,
+        sha256ArtworkHash: order.license?.sha256ArtworkHash ?? null,
+        basePrice,
+        licenseFee,
+        subtotalCommission,
+        buyerServiceFee: Math.round(Number(order.buyerServiceFee)),
+        creatorPlatformFee,
+        paymentGatewayFee: Math.round(Number(order.paymentGatewayFee)),
+        maxRevisions: order.service.maxRevisions,
+        usedRevisions,
+        antiGhostingLocked: m1?.status === MilestoneStatus.APPROVED,
+        isLiveDb: true,
+        isR2Configured: isR2Ready,
+        isResendConfigured: isResendReady,
+        isSupabaseRealtimeReady: isRealtimeReady,
+        milestones: order.milestones.map((m) => {
+          const split = schedule.find((s) => s.sequenceOrder === m.sequenceOrder);
+          return {
+            id: m.id,
             sequenceOrder: m.sequenceOrder,
+            title: m.title,
+            status: m.status,
             releasePercentage: Number(m.releasePercentage),
-          })),
-        });
-
-        const usedRevisions = order.statusHistory.filter((h) =>
-          (h.note ?? "").startsWith(REVISION_HISTORY_PREFIX)
-        ).length;
-
-        const m1 = order.milestones.find((m) => m.sequenceOrder === 1);
-
-        return {
-          orderId: order.id,
-          invoiceNumber: order.invoiceNumber,
-          status: order.status,
-          serviceId: order.serviceId,
-          serviceTitle: order.service.title,
-          projectTitle:
-            typeof brief.projectTitle === "string" && brief.projectTitle.trim()
-              ? brief.projectTitle
-              : order.service.title,
-          characterSummary:
-            typeof brief.characterSummary === "string"
-              ? brief.characterSummary
-              : "",
-          creatorUserId: order.artist.user.id,
-          creatorHandle: order.artist.user.username,
-          creatorName: order.artist.user.fullName,
-          creatorEmail: order.artist.user.email,
-          buyerUserId: order.buyer.id,
-          buyerName: order.buyer.fullName,
-          buyerEmail: order.buyer.email,
-          licenseType,
-          licenseLabel: LICENSE_META[licenseType].label,
-          sha256ArtworkHash: order.license?.sha256ArtworkHash ?? null,
-          basePrice,
-          licenseFee,
-          subtotalCommission,
-          buyerServiceFee: Math.round(Number(order.buyerServiceFee)),
-          creatorPlatformFee,
-          paymentGatewayFee: Math.round(Number(order.paymentGatewayFee)),
-          maxRevisions: order.service.maxRevisions,
-          usedRevisions,
-          antiGhostingLocked: m1?.status === MilestoneStatus.APPROVED,
-          isLiveDb: true,
-          isR2Configured: isR2Ready,
-          isResendConfigured: isResendReady,
-          isSupabaseRealtimeReady: isRealtimeReady,
-          milestones: order.milestones.map((m) => {
-            const split = schedule.find(
-              (s) => s.sequenceOrder === m.sequenceOrder
-            );
-            return {
-              id: m.id,
-              sequenceOrder: m.sequenceOrder,
-              title: m.title,
-              status: m.status,
-              releasePercentage: Number(m.releasePercentage),
-              grossMilestoneShare: split?.grossMilestoneShare ?? 0,
-              creatorPlatformFee: split?.creatorPlatformFee ?? 0,
-              creatorNetRelease: split?.creatorNetRelease ?? 0,
-              previewWatermarkedUrl: m.previewWatermarkedUrl,
-              proofOfProcessKey: m.proofOfProcessKey,
-              proofExpiresAt: m.proofExpiresAt
-                ? m.proofExpiresAt.toISOString()
-                : null,
-              approvedAt: m.approvedAt ? m.approvedAt.toISOString() : null,
-              latestNote: null,
-            };
-          }),
-          ledgerEntries: order.ledgerEntries.map((entry) => ({
-            id: entry.id,
-            accountType: entry.accountType,
-            direction: entry.direction,
-            amount: Math.round(Number(entry.amount)),
-            idempotencyKey: entry.idempotencyKey,
-            taxCategory: classifyLedgerAccount(entry.accountType),
-            description: entry.description ?? "",
-            createdAtLabel: formatDateTimeId(entry.createdAt),
-          })),
-          messages: order.messages.map((msg) => ({
-            id: msg.id,
-            senderId: msg.senderId,
-            senderName: msg.sender.fullName,
-            senderRole:
-              msg.senderId === order.artist.userId ? "ARTIST" : "BUYER",
-            body: msg.body,
-            attachmentUrl: msg.attachmentUrl,
-            createdAtIso: msg.createdAt.toISOString(),
-            createdAtLabel: formatDateTimeId(msg.createdAt),
-          })),
-          history: order.statusHistory.map((h) => ({
-            id: h.id,
-            fromStatus: h.fromStatus,
-            toStatus: h.toStatus,
-            note: h.note ?? "",
-            createdAtLabel: formatDateTimeId(h.createdAt),
-          })),
-        };
-      }
-    } catch {
-      // Fallback ke data simulasi lokal bila DB belum dimigrasi atau belum terhubung
+            grossMilestoneShare: split?.grossMilestoneShare ?? 0,
+            creatorPlatformFee: split?.creatorPlatformFee ?? 0,
+            creatorNetRelease: split?.creatorNetRelease ?? 0,
+            previewWatermarkedUrl: m.previewWatermarkedUrl,
+            proofOfProcessKey: m.proofOfProcessKey,
+            proofExpiresAt: m.proofExpiresAt ? m.proofExpiresAt.toISOString() : null,
+            approvedAt: m.approvedAt ? m.approvedAt.toISOString() : null,
+            latestNote: null,
+          };
+        }),
+        ledgerEntries: order.ledgerEntries.map((entry) => ({
+          id: entry.id,
+          accountType: entry.accountType,
+          direction: entry.direction,
+          amount: Math.round(Number(entry.amount)),
+          idempotencyKey: entry.idempotencyKey,
+          taxCategory: classifyLedgerAccount(entry.accountType),
+          description: entry.description ?? "",
+          createdAtLabel: formatDateTimeId(entry.createdAt),
+        })),
+        messages: order.messages.map((msg) => ({
+          id: msg.id,
+          senderId: msg.senderId,
+          senderName: msg.sender.fullName,
+          senderRole: msg.senderId === order.artist.userId ? "ARTIST" : "BUYER",
+          body: msg.body,
+          attachmentUrl: msg.attachmentUrl,
+          createdAtIso: msg.createdAt.toISOString(),
+          createdAtLabel: formatDateTimeId(msg.createdAt),
+        })),
+        history: order.statusHistory.map((h) => ({
+          id: h.id,
+          fromStatus: h.fromStatus,
+          toStatus: h.toStatus,
+          note: h.note ?? "",
+          createdAtLabel: formatDateTimeId(h.createdAt),
+        })),
+      };
     }
+
+    return null;
   }
 
   return buildLocalDemoWorkspace(orderIdOrInvoice, {
@@ -368,12 +358,17 @@ export async function getOrderWorkspace(
   });
 }
 
-function buildLocalDemoWorkspace(
+/** Workspace contoh untuk mode simulasi tanpa database. */
+export function buildLocalDemoWorkspace(
   orderIdOrInvoice: string,
   flags: {
     isR2Configured: boolean;
     isResendConfigured: boolean;
     isSupabaseRealtimeReady: boolean;
+  } = {
+    isR2Configured: false,
+    isResendConfigured: false,
+    isSupabaseRealtimeReady: false,
   }
 ): OrderWorkspaceDTO {
   const normalizedInvoice = orderIdOrInvoice.toUpperCase().startsWith("KRY-")
@@ -835,7 +830,21 @@ export async function reviewMilestoneDeliverable(params: {
 
     const m1 = orderMeta.milestones.find((m) => m.sequenceOrder === 1);
 
+    // Order DISPUTED/CANCELLED/COMPLETED tidak boleh lagi mencairkan dana atau meminta revisi
+    const isOrderActive =
+      lockedOrder.status === OrderStatus.FUNDED ||
+      lockedOrder.status === OrderStatus.IN_PROGRESS;
+    const inactiveOrderResult = {
+      ok: false as const,
+      httpStatus: 409 as const,
+      error: `Milestone hanya dapat ditinjau saat order berstatus FUNDED atau IN_PROGRESS (status saat ini: ${lockedOrder.status}).`,
+    };
+
     if (params.input.decision === "REQUEST_REVISION") {
+      if (!isOrderActive) {
+        return inactiveOrderResult;
+      }
+
       if (target.status !== MilestoneStatus.SUBMITTED) {
         return {
           ok: false as const,
@@ -920,6 +929,10 @@ export async function reviewMilestoneDeliverable(params: {
           : null,
         recordedEntries: [] as WorkspaceLedgerRowDTO[],
       };
+    }
+
+    if (!isOrderActive) {
+      return inactiveOrderResult;
     }
 
     if (target.status !== MilestoneStatus.SUBMITTED) {
