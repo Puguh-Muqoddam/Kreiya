@@ -32,3 +32,22 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# AI agents, skills, hooks & assistant configs
+/.agents/
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
+/.gemini/
+/.cursor/
+/.claude/
+/anti-slop/
+
+# internal planning, roadmaps, design specs & progress logs
+/DESIGN.md
+/implementation.md
+/progressGeminiapp.md
+/roadmapKreiya.md
+/docs/*.md
+/docs/*.pdf
+/docs/legal/
